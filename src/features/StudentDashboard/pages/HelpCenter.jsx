@@ -261,7 +261,7 @@ const HelpCenter = () => {
                                                 <input
                                                     type="email"
                                                     value={email}
-                                                    onChange={(e) => setEmail(e.target.value)}
+                                                    onChange={(e) => setEmail(e.target.value.toLowerCase())}
                                                     required
                                                     placeholder={t('your_email_address', 'Your email address')}
                                                     className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-lg text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-colors"

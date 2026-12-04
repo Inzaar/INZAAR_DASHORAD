@@ -811,7 +811,7 @@ const ManagementsPage = ({ genderFilter = "All" }) => {
                                         value={newManagement.email}
                                         onChange={(e) => {
                                             setEmailError('');
-                                            setNewManagement({ ...newManagement, email: e.target.value });
+                                            setNewManagement({ ...newManagement, email: e.target.value.toLowerCase() });
                                         }}
                                     />
                                     {emailError && (

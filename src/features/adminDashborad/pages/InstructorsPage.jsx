@@ -868,7 +868,7 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
                                         value={newInstructor.email}
                                         onChange={(e) => {
                                             setEmailError('');
-                                            setNewInstructor({ ...newInstructor, email: e.target.value });
+                                            setNewInstructor({ ...newInstructor, email: e.target.value.toLowerCase() });
                                         }}
                                     />
                                     {emailError && (

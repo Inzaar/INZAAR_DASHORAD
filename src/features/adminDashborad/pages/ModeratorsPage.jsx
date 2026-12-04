@@ -854,7 +854,7 @@ const ModeratorsPage = ({ genderFilter = "All" }) => {
                                         value={newModerator.email}
                                         onChange={(e) => {
                                             setEmailError('');
-                                            setNewModerator({ ...newModerator, email: e.target.value });
+                                            setNewModerator({ ...newModerator, email: e.target.value.toLowerCase() });
                                         }}
                                     />
                                     {emailError && (

@@ -151,7 +151,7 @@ function Account({ setUserPayload, userPayload, userInfo, errors, isLoading = fa
                         <input 
                             type="email" 
                             value={userPayload?.email || ''} 
-                            onChange={(e) => setUserPayload({ ...userPayload, email: e.target.value })} 
+                            onChange={(e) => setUserPayload({ ...userPayload, email: e.target.value.toLowerCase() })} 
                             placeholder={t('enter_email', 'Enter email address')} 
                             className={`w-full h-[46px] sm:h-[52px] rounded-lg px-3.5 sm:px-4 text-xs sm:text-sm border transition-colors ${errors?.email ? 'border-red-500 bg-red-50' : 'border-[#E4E4E7] focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20'}`} 
                         />

@@ -86,7 +86,8 @@ function ModeratorProfile({ profileData, type = 'moderator', pendingProfileImage
     try {
       const form = new FormData(e.target);
 
-      const email = form.get("email");
+      const rawEmail = form.get("email");
+      const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : rawEmail;
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         setIsSaving(false);
         toast.dismiss(toastId);
@@ -95,7 +96,7 @@ function ModeratorProfile({ profileData, type = 'moderator', pendingProfileImage
 
       const rawPayload = {
         firstname: form.get("firstname"),
-        email: form.get("email"),
+        email: email,
         phone: phone,
         gender: form.get("gender"),
         cnic: form.get("cnic"),
@@ -370,6 +371,9 @@ function ModeratorProfile({ profileData, type = 'moderator', pendingProfileImage
                 name="email"
                 placeholder="Enter email"
                 defaultValue={user.email || ""}
+                onChange={(e) => {
+                  e.target.value = e.target.value.toLowerCase();
+                }}
                 className="w-full h-[42px] sm:h-[46px] rounded-lg px-3 border border-[#E4E4E7] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-xs sm:text-sm outline-none transition-all"
               />
             </div>

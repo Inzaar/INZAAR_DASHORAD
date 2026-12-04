@@ -57,7 +57,7 @@ const LoginPage = () => {
 
     try {
       const res = await login({
-        email: email,
+        email: email.trim().toLowerCase(),
         password: password,
       });
       if (res.data && res.data.success && res.data.data) {
@@ -155,7 +155,7 @@ const LoginPage = () => {
             name="email"
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value.toLowerCase())}
           />
           <Input1
             label={t('auth.password', 'Password')}

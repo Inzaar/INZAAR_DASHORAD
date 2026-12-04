@@ -24,7 +24,8 @@ function ForgetPassword() {
 
   const handleSendOtp = async (e) => {
     if (e) e.preventDefault();
-    if (!email) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
       setError(t('auth.error_fill_all_fields', 'Please fill all fields'));
       return;
     }
@@ -32,7 +33,7 @@ function ForgetPassword() {
     setError('');
     setMessage('');
     try {
-      const res = await forgotPassword({ email });
+      const res = await forgotPassword({ email: normalizedEmail });
       setMessage(res.data?.message || t('auth.otp_sent', 'OTP sent to your email!'));
       setStep('otp');
     } catch (err) {
@@ -97,7 +98,7 @@ function ForgetPassword() {
                 name="Email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => setEmail(e.target.value.toLowerCase())}
                 placeholder={t('auth.your_email_address', 'your email address')}
               />
             </div>

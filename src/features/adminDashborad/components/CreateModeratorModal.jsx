@@ -286,7 +286,7 @@ const CreateModeratorModal = ({ isOpen, onClose, onSuccess }) => {
                                         value={newModerator.email}
                                         onChange={(e) => {
                                             setEmailError('');
-                                            setNewModerator({ ...newModerator, email: e.target.value });
+                                            setNewModerator({ ...newModerator, email: e.target.value.toLowerCase() });
                                         }}
                                     />
                                     {emailError && (

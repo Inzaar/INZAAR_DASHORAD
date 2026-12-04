@@ -94,8 +94,8 @@ function RegisterPageP1() {
       value = value.replace(/\s/g, '');
     }
 
-    // Automatically convert Username to lowercase
-    if (name === "Username") {
+    // Automatically convert Username and Email to lowercase
+    if (["Username", "Email"].includes(name)) {
       value = value.toLowerCase();
     }
 

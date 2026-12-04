@@ -918,7 +918,7 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
                                     value={newStudent.email}
                                     onChange={(e) => {
                                         setEmailError('');
-                                        setNewStudent({ ...newStudent, email: e.target.value });
+                                        setNewStudent({ ...newStudent, email: e.target.value.toLowerCase() });
                                     }}
                                 />
                                 {emailError && (
