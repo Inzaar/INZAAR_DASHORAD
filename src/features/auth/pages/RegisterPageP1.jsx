@@ -20,9 +20,11 @@ function RegisterPageP1() {
   const location = useLocation();
   const { formData, updateFormData } = useRegister();
   const [error, setError] = useState('');
+  const [firstNameError, setFirstNameError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [usernameError, setUsernameError] = useState('');
   const [emailError, setEmailError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [shouldShake, setShouldShake] = useState(false);
 
@@ -80,8 +82,16 @@ function RegisterPageP1() {
   const handleChange = (e) => {
     let { name, value } = e.target;
 
-    if (name === "Password") {
+    if (name === "First Name") {
+      setFirstNameError('');
+    } else if (name === "Username") {
+      setUsernameError('');
+    } else if (name === "Email") {
+      setEmailError('');
+    } else if (name === "Password") {
       setPasswordError('');
+    } else if (name === "phone") {
+      setPhoneError('');
     }
 
     // Auto-capitalize first letter for First name, Last name, etc.
@@ -115,51 +125,62 @@ function RegisterPageP1() {
   const handleNext = (e) => {
     e.preventDefault();
     setError('');
+    setFirstNameError('');
     setPasswordError('');
+    setPhoneError('');
 
-    // Basic validation for fields (lastname is optional)
-    if (!formData.firstname || !formData.username || !formData.email || !formData.password || !formData.phone) {
-      setError(t('auth.error_fill_required', 'Kindly fill all the required feilds'));
-      return;
+    let hasError = false;
+
+    // Validate each required field independently so all unfilled/invalid fields show their own error
+    if (!formData.firstname || !formData.firstname.trim()) {
+      setFirstNameError(t('auth.error_first_name_required', 'First name is required.'));
+      hasError = true;
     }
 
-    if (formData.username.length < 4) {
-      setError(t('auth.error_username_min_length', 'Username must be at least 4 characters long.'));
-      return;
-    }
-
-    if (formData.username.includes(' ')) {
-      setError(t('auth.error_username_spaces', 'Username cannot contain spaces.'));
-      return;
+    if (!formData.username || !formData.username.trim()) {
+      setUsernameError(t('auth.error_username_required', 'Username is required.'));
+      hasError = true;
+    } else if (formData.username.length < 4) {
+      setUsernameError(t('auth.error_username_min_length', 'Username must be at least 4 characters long.'));
+      hasError = true;
+    } else if (formData.username.includes(' ')) {
+      setUsernameError(t('auth.error_username_spaces', 'Username cannot contain spaces.'));
+      hasError = true;
+    } else if (usernameError) {
+      hasError = true;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      setError(t('auth.error_invalid_email', 'Please enter a valid email address.'));
-      return;
+    if (!formData.email || !formData.email.trim()) {
+      setEmailError(t('auth.error_email_required', 'Email is required.'));
+      hasError = true;
+    } else if (!emailRegex.test(formData.email)) {
+      setEmailError(t('auth.error_invalid_email', 'Please enter a valid email address.'));
+      hasError = true;
+    } else if (emailError) {
+      hasError = true;
     }
 
-    if (usernameError) {
-      setError(usernameError);
-      return;
-    }
-
-    if (emailError) {
-      setError(emailError);
-      return;
-    }
-
-    // Password Validation
-    if (formData.password.length < 8) {
+    if (!formData.password) {
+      setPasswordError(t('auth.error_password_required', 'Password is required.'));
+      hasError = true;
+    } else if (formData.password.length < 8) {
       setPasswordError(t('auth.error_password_length', 'Password must be at least 8 characters long.'));
-      return;
-    }
-    if (!/[A-Z]/.test(formData.password)) {
+      hasError = true;
+    } else if (!/[A-Z]/.test(formData.password)) {
       setPasswordError(t('auth.error_password_uppercase', 'Password must contain at least one uppercase letter.'));
-      return;
-    }
-    if (!/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)) {
+      hasError = true;
+    } else if (!/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)) {
       setPasswordError(t('auth.error_password_special', 'Password must contain at least one special symbol.'));
+      hasError = true;
+    }
+
+    if (!formData.phone || !formData.phone.trim() || /^\+\d{1,4}$/.test(formData.phone.trim())) {
+      setPhoneError(t('auth.error_phone_required', 'Phone number is required.'));
+      hasError = true;
+    }
+
+    if (hasError) {
       return;
     }
 
@@ -189,20 +210,26 @@ function RegisterPageP1() {
         {error && <p className="text-red-500 text-xs sm:text-sm text-center w-full max-w-[500px]">{error}</p>}
 
         <div className='max-w-[500px] w-full flex gap-2'>
-          <Input1
-            name="First Name"
-            label={t('auth.first_name_req', 'First Name*')}
-            placeholder={t('auth.first_name', 'First Name')}
-            value={formData.firstname}
-            onChange={handleChange}
-          />
-          <Input1
-            name="Last Name"
-            label={t('auth.last_name', 'Last Name')}
-            placeholder={t('auth.second_name', 'Second Name')}
-            value={formData.lastname}
-            onChange={handleChange}
-          />
+          <div className='w-full'>
+            <Input1
+              name="First Name"
+              label={t('auth.first_name_req', 'First Name*')}
+              placeholder={t('auth.first_name', 'First Name')}
+              value={formData.firstname}
+              onChange={handleChange}
+              isError={!!firstNameError}
+            />
+            {firstNameError && <p className="text-red-500 text-xs sm:text-[13px] mt-1 text-left">{firstNameError}</p>}
+          </div>
+          <div className='w-full'>
+            <Input1
+              name="Last Name"
+              label={t('auth.last_name', 'Last Name')}
+              placeholder={t('auth.second_name', 'Second Name')}
+              value={formData.lastname}
+              onChange={handleChange}
+            />
+          </div>
         </div>
 
         <div className='max-w-[500px] w-full'>
@@ -212,6 +239,7 @@ function RegisterPageP1() {
             placeholder={t('auth.username', 'Username')} 
             value={formData.username}
             onChange={handleChange}
+            isError={!!usernameError}
           />
           {usernameError && <p className="text-red-500 text-xs sm:text-[13px] mt-1 text-left">{usernameError}</p>}
         </div>
@@ -224,6 +252,7 @@ function RegisterPageP1() {
             type="email"
             value={formData.email}
             onChange={handleChange}
+            isError={!!emailError}
           />
           {emailError && <p className="text-red-500 text-xs sm:text-[13px] mt-1 text-left">{emailError}</p>}
         </div>
@@ -247,7 +276,9 @@ function RegisterPageP1() {
             label="Phone number*"
             value={formData.phone}
             onChange={handleChange}
+            isError={!!phoneError}
           />
+          {phoneError && <p className="text-red-500 text-xs sm:text-[13px] mt-1 text-left">{phoneError}</p>}
         </div>
 
         <button onClick={handleNext} className="w-full max-w-[500px] mt-1 sm:mt-2">
