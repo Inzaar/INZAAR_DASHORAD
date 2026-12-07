@@ -141,7 +141,7 @@ const LoginPage = () => {
   return (
     <AuthPage>
       <AuthLeft />
-      <RightAuth className="my-auto gap-2.5 sm:gap-3.5 py-4 sm:py-6">
+      <RightAuth className="min-[961px]:my-auto max-[960px]:mt-0 max-[960px]:pt-3 gap-2.5 sm:gap-3.5 py-4 sm:py-6">
         <div className='max-w-[500px] w-full mb-1 sm:mb-2'>
           <AuthHeading>
             {t('auth.welcome', 'Welcome to Inzaar.org LMS Portal')}
