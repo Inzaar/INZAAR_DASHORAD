@@ -28,8 +28,13 @@ function RegisterPageP2() {
   const [step, setStep] = useState('form'); // 'form' | 'otp'
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [genderError, setGenderError] = useState('');
+  const [dobError, setDobError] = useState('');
+  const [nationalityError, setNationalityError] = useState('');
+  const [permanentAddressError, setPermanentAddressError] = useState('');
 
   // Returns the maximum allowed DOB (today - 10 years) in "YYYY-MM-DD" format
   const getMaxAllowedDOB = () => {
@@ -46,6 +51,16 @@ function RegisterPageP2() {
 
   const handleChange = (e) => {
     let { name, value } = e.target;
+
+    if (name === "Gender") {
+      setGenderError('');
+    } else if (name === "DOB") {
+      setDobError('');
+    } else if (name === "Nationality") {
+      setNationalityError('');
+    } else if (name === "Permanent Address") {
+      setPermanentAddressError('');
+    }
 
     // Auto-capitalize first letter for certain fields
     if (["Nationality", "Permanent Address", "Educational Qualification"].includes(name) && value.length > 0) {
@@ -67,24 +82,51 @@ function RegisterPageP2() {
   // Step 1: User clicks "Completed", system sends OTP email first
   const handleSendOtpAndProceed = async (e) => {
     if (e) e.preventDefault();
-    setLoading(true);
     setError('');
     setMessage('');
+    setGenderError('');
+    setDobError('');
+    setNationalityError('');
+    setPermanentAddressError('');
 
-    try {
-      // Final validation (referralSource is optional)
-      if (!formData.gender || formData.gender === "Choose" || !formData.dob || !formData.nationality || !formData.permanentAddress) {
-        throw new Error(t('auth.error_fill_all_required_p2', 'Kindly fill all the required feilds'));
-      }
+    let hasError = false;
 
+    if (!formData.gender || formData.gender === "Choose") {
+      setGenderError(t('auth.error_gender_required', 'Gender is required.'));
+      hasError = true;
+    }
+
+    if (!formData.dob) {
+      setDobError(t('auth.error_dob_required', 'Date of birth is required.'));
+      hasError = true;
+    } else {
       // Age validation — must be at least 10 years old
       const dobDate = new Date(formData.dob);
       const minAgeDate = new Date();
       minAgeDate.setFullYear(minAgeDate.getFullYear() - 10);
       if (dobDate > minAgeDate) {
-        throw new Error(t('auth.error_min_age', 'You must be at least 10 years old to register.'));
+        setDobError(t('auth.error_min_age', 'You must be at least 10 years old to register.'));
+        hasError = true;
       }
+    }
 
+    if (!formData.nationality || !formData.nationality.trim()) {
+      setNationalityError(t('auth.error_nationality_required', 'Nationality is required.'));
+      hasError = true;
+    }
+
+    if (!formData.permanentAddress || !formData.permanentAddress.trim()) {
+      setPermanentAddressError(t('auth.error_permanent_address_required', 'Permanent address is required.'));
+      hasError = true;
+    }
+
+    if (hasError) {
+      return;
+    }
+
+    setLoading(true);
+
+    try {
       // Call backend to send 6-digit OTP to user's email
       const res = await sendRegisterOtp({
         email: formData.email,
@@ -108,7 +150,7 @@ function RegisterPageP2() {
 
   // Step 2: Resend OTP handler
   const handleResendOtp = async () => {
-    setLoading(true);
+    setResending(true);
     setError('');
     setMessage('');
     try {
@@ -121,7 +163,7 @@ function RegisterPageP2() {
     } catch (err) {
       setError(err.response?.data?.message || err.message || t('auth.otp_resend_failed', 'Failed to resend verification code.'));
     } finally {
-      setLoading(false);
+      setResending(false);
     }
   };
 
@@ -188,13 +230,14 @@ function RegisterPageP2() {
                   name="Gender"
                   value={formData.gender}
                   onChange={handleChange}
-                  className='w-full h-[46px] sm:h-[52px] border border-[#71717A]/30 outline-[#71717A] text-[#71717A] text-xs sm:text-[14px] rounded px-2 bg-white'
+                  className={`w-full h-[46px] sm:h-[52px] border ${genderError ? 'border-red-500 outline-red-500' : 'border-[#71717A]/30 outline-[#71717A]'} text-[#71717A] text-xs sm:text-[14px] rounded px-2 bg-white`}
                 >
                   <option value="Choose">{t('auth.choose', 'Choose')}</option>
                   <option value="Male">{t('auth.male', 'Male')}</option>
                   <option value="Female">{t('auth.female', 'Female')}</option>
                   <option value="Other">{t('auth.other', 'Other')}</option>
                 </select>
+                {genderError && <p className="text-red-500 text-xs sm:text-[13px] text-left">{genderError}</p>}
               </div>
               <div className="w-[50%]">
                 <Input1
@@ -205,7 +248,9 @@ function RegisterPageP2() {
                   value={formData.dob}
                   onChange={handleChange}
                   max={getMaxAllowedDOB()}
+                  isError={!!dobError}
                 />
+                {dobError && <p className="text-red-500 text-xs sm:text-[13px] mt-1 text-left">{dobError}</p>}
               </div>
             </div>
 
@@ -232,7 +277,9 @@ function RegisterPageP2() {
                 onChange={handleChange}
                 labelClassName="text-xs sm:text-[14px] md:text-[15px] font-medium text-[#18181B] leading-tight"
                 className="h-[46px] sm:h-[52px] text-xs sm:text-[14px]"
+                error={!!nationalityError}
               />
+              {nationalityError && <p className="text-red-500 text-xs sm:text-[13px] mt-1 text-left">{nationalityError}</p>}
             </div>
 
             <div className='max-w-[500px] w-full'>
@@ -242,7 +289,9 @@ function RegisterPageP2() {
                 placeholder={t('auth.your_permanent_address', 'your Permanent Address')}
                 value={formData.permanentAddress}
                 onChange={handleChange}
+                isError={!!permanentAddressError}
               />
+              {permanentAddressError && <p className="text-red-500 text-xs sm:text-[13px] mt-1 text-left">{permanentAddressError}</p>}
             </div>
 
             <div className='max-w-[500px] w-full'>
@@ -313,17 +362,17 @@ function RegisterPageP2() {
                 <button
                   type="button"
                   onClick={handleResendOtp}
-                  disabled={loading}
+                  disabled={resending || loading}
                   className="text-[#B566E7] hover:underline font-medium disabled:opacity-50"
                 >
-                  {t('auth.resend_otp', 'Resend Code')}
+                  {resending ? t('auth.sending_code', 'Sending Code...') : t('auth.resend_otp', 'Resend Code')}
                 </button>
               </div>
             </div>
 
             <GradiantButton
               type="submit"
-              disabled={loading || otp.length < 6}
+              disabled={loading || resending || otp.length < 6}
               className="w-full h-[52px] rounded mt-2"
             >
               {loading ? t('auth.verifying', 'Verifying...') : t('auth.verify_and_create_account', 'Verify & Create Account')}

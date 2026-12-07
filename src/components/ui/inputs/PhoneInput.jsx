@@ -29,7 +29,7 @@ const DEFAULT_COUNTRIES = [
   { name: 'Kenya', flag: 'https://flagcdn.com/w320/ke.png', code: '+254', cca2: 'KE' }
 ].sort((a, b) => a.name.localeCompare(b.name));
 
-function PhoneInput({ value, onChange, name, label = "Phone number", containerClassName = "" }) {
+function PhoneInput({ value, onChange, name, label = "Phone number", containerClassName = "", isError = false }) {
   const { t } = useTranslation();
   const [countries, setCountries] = useState(DEFAULT_COUNTRIES);
   const [selectedCountry, setSelectedCountry] = useState(DEFAULT_COUNTRIES.find(c => c.cca2 === 'PK') || DEFAULT_COUNTRIES[0]);
@@ -176,7 +176,7 @@ function PhoneInput({ value, onChange, name, label = "Phone number", containerCl
   return (
     <div className={containerClasses}>
       {label && <label className='text-xs sm:text-[14px] md:text-[15px] font-medium text-[#18181B] mb-1 block leading-tight'>{t('auth.phone_number', label)}</label>}
-      <div className={`flex items-center w-full h-[46px] sm:h-[52px] border rounded transition-all duration-200 focus-within:ring-1 ${!isValid && phoneNumber.length > 0
+      <div className={`flex items-center w-full h-[46px] sm:h-[52px] border rounded transition-all duration-200 focus-within:ring-1 ${(!isValid && phoneNumber.length > 0) || isError
         ? 'border-red-500 focus-within:border-red-500 focus-within:ring-red-500'
         : 'border-[#71717A]/30 focus-within:border-[#71717A] focus-within:ring-[#71717A]'
         }`}>
