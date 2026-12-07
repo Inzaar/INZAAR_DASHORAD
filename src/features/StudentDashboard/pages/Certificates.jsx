@@ -459,10 +459,10 @@ const Certificates = () => {
     };
 
     const metricCards = [
-        { label: t('total_courses_completed', 'Total Courses Completed'), value: metrics.totalCoursesCompleted.count, sub: t('courses', 'Courses'), change: '+12%', desc: t('all_courses_completed_desc', 'All courses you have successfully finished.') },
-        { label: t('certificates_available', 'Certificates Available'), value: metrics.certificatesAvailable.count, sub: t('certificates', 'Certificates'), change: '+2%', desc: t('certificates_available_desc', 'Certificates ready for you to download and share.') },
-        { label: t('courses_in_progress_title', 'Courses In Progress'), value: metrics.coursesInProgress.count, sub: t('courses_in_progress', 'Courses In Progress'), change: '+10%', desc: t('courses_in_progress_desc', 'Courses you are currently enrolled in but not yet completed.') },
-        { label: t('locked_certificates_title', 'Locked Certificates'), value: metrics.lockedCertificates.count, sub: t('locked_certificates', 'Locked Certificates'), change: '', desc: t('locked_certificates_desc', 'Certificates that will unlock upon 100% completion of their course.') },
+        { label: t('total_courses_completed', 'Total Courses Completed'), value: metrics.totalCoursesCompleted.count, sub: t('courses', 'Courses'), desc: t('all_courses_completed_desc', 'All courses you have successfully finished.') },
+        { label: t('certificates_available', 'Certificates Available'), value: metrics.certificatesAvailable.count, sub: t('certificates', 'Certificates'), desc: t('certificates_available_desc', 'Certificates ready for you to download and share.') },
+        { label: t('courses_in_progress_title', 'Courses In Progress'), value: metrics.coursesInProgress.count, sub: t('courses_in_progress', 'Courses In Progress'), desc: t('courses_in_progress_desc', 'Courses you are currently enrolled in but not yet completed.') },
+        { label: t('locked_certificates_title', 'Locked Certificates'), value: metrics.lockedCertificates.count, sub: t('locked_certificates', 'Locked Certificates'), desc: t('locked_certificates_desc', 'Certificates that will unlock upon 100% completion of their course.') },
     ];
 
     return (
@@ -507,9 +507,6 @@ const Certificates = () => {
                                         <div className="flex flex-col gap-1.5 sm:gap-2">
                                             <div className="flex items-start justify-between gap-2">
                                                 <h3 className="text-gray-900 font-semibold text-xs sm:text-sm leading-snug">{metric.label}</h3>
-                                                {metric.change && (
-                                                    <span className="bg-green-50 text-green-600 text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0">{metric.change}</span>
-                                                )}
                                             </div>
                                             <div className="flex items-baseline gap-1.5 xl:gap-2 flex-wrap">
                                                 {loading ? (
