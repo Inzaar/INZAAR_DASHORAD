@@ -11,7 +11,7 @@ import { getCourseById, getAdminCourseById, getEnrolledCoursesByUserId, updateLe
 import { createNotification } from "@/api/notification";
 import { getLectureById, updateLecture } from "@/api/lecture";
 import { useAuth } from "@/context/AuthContext";
-import { Loader, GraduationCap, Trash2, Edit2, Check, CheckCircle, X, Loader2, ChevronDown, ChevronRight, Upload, FileText, Volume2, VolumeX, Download, Plus, Smile, MoreHorizontal, MoreVertical, Square, CheckSquare, Award, Play, Pause, FileQuestion, RefreshCw } from "lucide-react";
+import { Loader, GraduationCap, Trash2, Edit2, Check, CheckCircle, X, Loader2, ChevronDown, ChevronLeft, ChevronRight, Lock, Upload, FileText, Volume2, VolumeX, Download, Plus, Smile, MoreHorizontal, MoreVertical, Square, CheckSquare, Award, Play, Pause, FileQuestion, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FaWhatsapp } from "react-icons/fa";
 import CertificateCard from "../components/CertificateCard";
@@ -730,28 +730,7 @@ const CourseView = () => {
                                 toast.error(`Please complete the ${isAudio ? 'audio' : 'video'} lecture first to unlock this quiz.`);
                                 return;
                             }
-                            const currentLecId = currentLecture?.id || currentLecture?._id || lecture?.id || lecture?._id;
-                            const searchParamsObj = new URLSearchParams(window.location.search);
-                            if (courseId && !searchParamsObj.get('id')) {
-                                searchParamsObj.set('id', courseId);
-                            }
-                            if (courseId && !searchParamsObj.get('courseId')) {
-                                searchParamsObj.set('courseId', courseId);
-                            }
-                            if (currentLecId && !searchParamsObj.get('lectureId')) {
-                                searchParamsObj.set('lectureId', currentLecId);
-                            }
-
-                            const cleanParams = new URLSearchParams(searchParamsObj.toString());
-                            cleanParams.delete('returnPath');
-                            const currentPath = window.location.pathname.replace(/^\/app/, '') || '/course-view';
-                            const returnPath = encodeURIComponent(`${currentPath}?${cleanParams.toString()}`);
-                            searchParamsObj.set('returnPath', returnPath);
-
-                            if (isAdminView) {
-                                searchParamsObj.set('admin', 'true');
-                            }
-                            navigate(`/quiz-take/${quiz._id || quiz.id}?${searchParamsObj.toString()}`);
+                            handleOpenQuiz(quiz, lecture);
                         }}
                         className={`relative bg-white p-3 rounded-xl border border-gray-100 hover:border-purple-300 shadow-sm hover:shadow-md transition-all cursor-pointer group shrink-0 snap-start w-[240px] sm:w-[280px] lg:w-full flex items-center gap-3 ${quiz.isLocked ? 'opacity-70' : ''}`}
                     >
@@ -1030,6 +1009,33 @@ const CourseView = () => {
         return groups;
     }, [lectures]);
 
+    const navigableItems = React.useMemo(() => {
+        const items = [];
+        groupedLectures.forEach((group) => {
+            (group.lectures || []).forEach((lecture) => {
+                items.push({ kind: 'lecture', item: lecture, parentLecture: lecture });
+                (lecture.quizzes || []).forEach((quiz) => {
+                    items.push({ kind: 'quiz', item: quiz, parentLecture: lecture });
+                });
+                (lecture.assignments || []).forEach((assignment) => {
+                    items.push({ kind: 'assignment', item: assignment, parentLecture: lecture });
+                });
+            });
+        });
+        return items;
+    }, [groupedLectures]);
+
+    const currentNavIndex = React.useMemo(() => {
+        if (!currentLecture || navigableItems.length === 0) return -1;
+        const curId = currentLecture.id || currentLecture._id;
+        return navigableItems.findIndex(
+            (entry) => entry.kind === 'lecture' && (entry.item.id === curId || entry.item._id === curId)
+        );
+    }, [navigableItems, currentLecture]);
+
+    const prevItem = currentNavIndex > 0 ? navigableItems[currentNavIndex - 1] : null;
+    const nextItem = currentNavIndex >= 0 && currentNavIndex < navigableItems.length - 1 ? navigableItems[currentNavIndex + 1] : null;
+
     useEffect(() => {
         if (currentLecture && groupedLectures.length > 0) {
             const activeGroup = groupedLectures.find(g =>
@@ -1292,6 +1298,98 @@ const CourseView = () => {
                 enrollmentId
             }
         });
+    };
+
+    const handleOpenQuiz = (quizObj, parentLecture = currentLecture) => {
+        if (isAdminView) {
+            if (userId) {
+                if (quizObj.isCompleted) {
+                    const cleanParams = new URLSearchParams(window.location.search);
+                    cleanParams.delete('returnPath');
+                    cleanParams.delete('lectureId');
+                    const cleanSearch = cleanParams.toString() ? '?' + cleanParams.toString() : '';
+                    const currentPath = window.location.pathname.replace(/^\/app/, '') || '/course-view';
+                    const returnPath = encodeURIComponent(currentPath + cleanSearch);
+                    const targetQuizId = quizObj.quizId || quizObj._id || quizObj.id;
+                    navigate(`/quiz-take/${targetQuizId}?courseId=${courseId}&returnPath=${returnPath}&admin=true&viewStudent=true`, {
+                        state: {
+                            result: {
+                                score: quizObj.rawScore || quizObj.score,
+                                percentage: quizObj.percentage || 0,
+                                totalPossibleScore: quizObj.totalPossibleScore || 100,
+                                isPassed: quizObj.isPassed || false,
+                                attemptNumber: 1
+                            },
+                            viewStudent: true
+                        }
+                    });
+                } else {
+                    setReminderData({ type: 'Quiz', title: quizObj.title });
+                }
+            } else {
+                setCurrentLecture(parentLecture || quizObj);
+                setIsEditingQuiz(true);
+            }
+            return;
+        }
+
+        const lecId = parentLecture?.id || parentLecture?._id || currentLecture?.id || currentLecture?._id;
+        const searchParamsObj = new URLSearchParams(window.location.search);
+        if (courseId) {
+            searchParamsObj.set('id', courseId);
+            searchParamsObj.set('courseId', courseId);
+        }
+        if (lecId) {
+            searchParamsObj.set('lectureId', lecId);
+        }
+        searchParamsObj.delete('returnPath');
+        const currentPath = window.location.pathname.replace(/^\/app/, '') || '/course-view';
+        const returnPath = encodeURIComponent(`${currentPath}?${searchParamsObj.toString()}`);
+        searchParamsObj.set('returnPath', returnPath);
+
+        const targetQuizId = quizObj.quizId || quizObj._id || quizObj.id;
+        navigate(`/quiz-take/${targetQuizId}?${searchParamsObj.toString()}`);
+    };
+
+    const handleNavigateItem = (target) => {
+        if (!target) return;
+        const { kind, item, parentLecture } = target;
+
+        if (item.isLocked && !isAdminView) {
+            if (kind === 'quiz' || kind === 'assignment') {
+                const isAudio = parentLecture?.type === 'Audio' || parentLecture?.audioUrl?.length > 0;
+                toast.error(`Please complete the ${isAudio ? 'audio' : 'video'} lecture first to unlock this ${kind}.`);
+            } else {
+                toast.error("This lecture is locked. Please complete previous lectures, quizzes, and assignments to unlock it.");
+            }
+            return;
+        }
+
+        pauseMainPlayer();
+        pauseResourceAudio();
+
+        if (kind === 'quiz') {
+            handleOpenQuiz(item, parentLecture);
+            return;
+        }
+
+        if (kind === 'assignment') {
+            handleOpenSpecificAssignment(parentLecture, item);
+            return;
+        }
+
+        if (item.type === 'Quiz') {
+            handleOpenQuiz(item, item);
+            return;
+        }
+
+        if (item.type === 'Assignment') {
+            handleOpenAssignment(item);
+            return;
+        }
+
+        setShouldAutoplay(false);
+        setCurrentLecture(item);
     };
 
     const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
@@ -2365,59 +2463,7 @@ const CourseView = () => {
                                                         lecture={currentLecture}
                                                         courseData={courseData}
                                                         isAdminView={isAdminView}
-                                                        onStart={() => {
-                                                            if (isAdminView) {
-                                                                if (userId) {
-                                                                    if (currentLecture.isCompleted) {
-                                                                        const cleanParams = new URLSearchParams(window.location.search);
-                                                                        cleanParams.delete('returnPath');
-                                                                        cleanParams.delete('lectureId');
-                                                                        const cleanSearch = cleanParams.toString() ? '?' + cleanParams.toString() : '';
-                                                                        const currentPath = window.location.pathname.replace(/^\/app/, '') || '/course-view';
-                                                                        const cleanPath = currentPath + cleanSearch;
-                                                                        const returnPath = encodeURIComponent(cleanPath);
-                                                                        navigate(`/quiz-take/${currentLecture.quizId || currentLecture.id}?courseId=${courseId}&returnPath=${returnPath}&admin=true&viewStudent=true`, {
-                                                                            state: {
-                                                                                result: {
-                                                                                    score: currentLecture.rawScore || currentLecture.score,
-                                                                                    percentage: currentLecture.percentage || 0,
-                                                                                    totalPossibleScore: currentLecture.totalPossibleScore || 100,
-                                                                                    isPassed: currentLecture.isPassed || false,
-                                                                                    attemptNumber: 1
-                                                                                },
-                                                                                viewStudent: true
-                                                                            }
-                                                                        });
-                                                                    } else {
-                                                                        setReminderData({ type: 'Quiz', title: currentLecture.title });
-                                                                    }
-                                                                } else {
-                                                                    setIsEditingQuiz(true);
-                                                                }
-                                                            } else {
-                                                                const queryParams = new URLSearchParams(window.location.search);
-                                                                if (courseId) {
-                                                                    queryParams.set('id', courseId);
-                                                                    queryParams.set('courseId', courseId);
-                                                                }
-                                                                if (currentLecture?.id) {
-                                                                    queryParams.set('lectureId', currentLecture.id);
-                                                                }
-                                                                queryParams.delete('returnPath');
-                                                                const currentPath = window.location.pathname.replace(/^\/app/, '') || '/course-view';
-                                                                const returnPath = encodeURIComponent(`${currentPath}?${queryParams.toString()}`);
-                                                                queryParams.set('returnPath', returnPath);
-                                                                if (isAdminView) {
-                                                                    queryParams.set('admin', 'true');
-                                                                }
-                                                                const adminQuery = `?${queryParams.toString()}`;
-                                                                if (currentLecture.quizId) {
-                                                                    navigate(`/quiz-take/${currentLecture.quizId}${adminQuery}`);
-                                                                } else {
-                                                                    navigate(`/quiz-take/${currentLecture.id}${adminQuery}`);
-                                                                }
-                                                            }
-                                                        }}
+                                                        onStart={() => handleOpenQuiz(currentLecture, currentLecture)}
                                                     />
                                                 ) : currentLecture?.type === 'Assignment' ? (
                                                     <AssignmentStartOverlay
@@ -2936,6 +2982,58 @@ const CourseView = () => {
                                                     </div>
                                                 )}
                                             </div>
+                                        </div>
+                                    )}
+
+                                    {!hideSidebarAndCards && !isModeratorViewingStudent && (
+                                        <div className="flex items-center justify-between gap-3 mt-3">
+                                            <button
+                                                type="button"
+                                                disabled={!prevItem || loading}
+                                                onClick={() => handleNavigateItem(prevItem)}
+                                                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all shadow-sm ${
+                                                    !prevItem || loading
+                                                        ? 'bg-gray-50 text-gray-300 border-gray-100 cursor-not-allowed shadow-none'
+                                                        : prevItem.item.isLocked && !isAdminView
+                                                            ? 'bg-white text-gray-400 border-gray-200 hover:bg-gray-50 cursor-pointer'
+                                                            : 'bg-white text-gray-700 border-gray-200 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50/40 cursor-pointer'
+                                                }`}
+                                            >
+                                                <ChevronLeft size={18} />
+                                                <div className="flex flex-col items-start text-left">
+                                                    <span>{t('previous', 'Previous')}</span>
+                                                    {prevItem && (prevItem.kind !== 'lecture' || prevItem.item.type === 'Quiz' || prevItem.item.type === 'Assignment') && (
+                                                        <span className="text-[10px] font-medium text-gray-400 leading-none">
+                                                            {prevItem.kind === 'quiz' || prevItem.item.type === 'Quiz' ? t('quiz', 'Quiz') : t('assignment', 'Assignment')}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {prevItem?.item?.isLocked && !isAdminView && <Lock size={14} className="text-gray-400 ml-1" />}
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                disabled={!nextItem || loading}
+                                                onClick={() => handleNavigateItem(nextItem)}
+                                                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all shadow-sm ${
+                                                    !nextItem || loading
+                                                        ? 'bg-gray-50 text-gray-300 border-gray-100 cursor-not-allowed shadow-none'
+                                                        : nextItem.item.isLocked && !isAdminView
+                                                            ? 'bg-white text-gray-400 border-gray-200 hover:bg-gray-50 cursor-pointer'
+                                                            : 'bg-gradient-to-r from-[#5D75F5] to-[#7B61FF] text-white border-transparent hover:opacity-95 cursor-pointer'
+                                                }`}
+                                            >
+                                                {nextItem?.item?.isLocked && !isAdminView && <Lock size={14} className="text-gray-400 mr-1" />}
+                                                <div className="flex flex-col items-end text-right">
+                                                    <span>{t('next', 'Next')}</span>
+                                                    {nextItem && (nextItem.kind !== 'lecture' || nextItem.item.type === 'Quiz' || nextItem.item.type === 'Assignment') && (
+                                                        <span className={`text-[10px] font-medium leading-none ${nextItem.item.isLocked && !isAdminView ? 'text-gray-400' : 'text-white/85'}`}>
+                                                            {nextItem.kind === 'quiz' || nextItem.item.type === 'Quiz' ? t('quiz', 'Quiz') : t('assignment', 'Assignment')}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <ChevronRight size={18} />
+                                            </button>
                                         </div>
                                     )}
                                 </div>
