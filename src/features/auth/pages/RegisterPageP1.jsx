@@ -176,7 +176,7 @@ function RegisterPageP1() {
     }
 
     if (!formData.phone || !formData.phone.trim() || /^\+\d{1,4}$/.test(formData.phone.trim())) {
-      setPhoneError(t('auth.error_phone_required', 'Phone number is required.'));
+      setPhoneError(t('auth.error_phone_required', 'WhatsApp number is required.'));
       hasError = true;
     }
 
@@ -273,7 +273,7 @@ function RegisterPageP1() {
         <div className='max-w-[500px] w-full'>
           <PhoneInput
             name="phone"
-            label="Phone number*"
+            label="WhatsApp number*"
             value={formData.phone}
             onChange={handleChange}
             isError={!!phoneError}

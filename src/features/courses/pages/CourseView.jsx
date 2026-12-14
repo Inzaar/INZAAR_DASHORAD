@@ -2394,7 +2394,7 @@ const CourseView = () => {
                                     )}
                                     {loading ? (
                                         <div className="bg-white rounded-2xl p-2 shadow-sm border border-gray-100 h-fit">
-                                            <div className="relative w-full overflow-hidden min-h-[300px] sm:min-h-0 aspect-video rounded-xl bg-gray-100 animate-pulse flex items-center justify-center">
+                                            <div className="relative w-full overflow-hidden aspect-video rounded-xl bg-gray-100 animate-pulse flex items-center justify-center">
                                                 <div className="w-14 h-14 rounded-full bg-gray-200 flex items-center justify-center">
                                                     <Play className="w-7 h-7 ml-1 text-gray-400 opacity-60" />
                                                 </div>
@@ -2456,7 +2456,7 @@ const CourseView = () => {
                                         />
                                     ) : (
                                         <div className={`${currentLecture?.type === 'Quiz' || currentLecture?.type === 'Assignment' ? 'bg-transparent' : 'bg-white rounded-2xl p-2 shadow-sm border border-gray-100'} h-fit`}>
-                                            <div className={`relative w-full overflow-hidden min-h-[300px] sm:min-h-0 aspect-video rounded-xl bg-black group`}>
+                                            <div className={`relative w-full overflow-hidden aspect-video rounded-xl bg-black group`}>
                                                 {/* YouTube Iframe, Quiz Assessment, or Assignment Overlay */}
                                                 {currentLecture?.type === 'Quiz' ? (
                                                     <QuizStartOverlay
@@ -2863,7 +2863,7 @@ const CourseView = () => {
                                                             }
                                                         }}
                                                     >
-                                                        <img src={courseData?.thumbnail || fallbackImg} alt="Fallback" className="absolute inset-0 w-full h-full object-cover" />
+                                                        <img src={courseData?.thumbnail || fallbackImg} alt="Fallback" className="absolute inset-0 w-full h-full object-contain sm:object-cover" />
                                                         <div className="absolute inset-0 bg-black/50"></div>
                                                         <div className="relative z-10 w-20 h-20 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md cursor-pointer hover:scale-110 transition-transform">
                                                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3" /></svg>
@@ -2888,7 +2888,7 @@ const CourseView = () => {
 
                                                 {/* Right Side Action Buttons Overlay */}
                                                 {!isNonVideoView && (
-                                                    <div className="absolute top-2 right-2 sm:top-4 sm:right-4 flex flex-col gap-2 sm:gap-3 z-20 transition-all duration-300">
+                                                    <div className="absolute top-12 right-2 sm:top-16 sm:right-4 flex flex-col gap-2 sm:gap-3 z-20 transition-all duration-300">
                                                         <img
                                                             src={instructorImg}
                                                             alt="Instructor"

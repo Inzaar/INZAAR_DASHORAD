@@ -296,11 +296,19 @@ const QuizTakePage = () => {
                         </div>
 
                         {/* Question content */}
-                        <h2 className="text-lg sm:text-xl md:text-2xl lg:text-[28px] font-bold text-gray-800 mb-1.5 sm:mb-2 leading-tight">
+                        <h2
+                            dir={/[\u0600-\u06FF]/.test(currentQuestion?.questionText || '') ? 'rtl' : 'ltr'}
+                            className={`text-lg sm:text-xl md:text-2xl lg:text-[28px] font-bold text-gray-800 mb-1.5 sm:mb-2 leading-tight ${/[\u0600-\u06FF]/.test(currentQuestion?.questionText || '') ? 'text-right' : 'text-left'}`}
+                        >
                             {currentQuestion?.questionText}
                         </h2>
                         {currentQuestion?.description && (
-                            <p className="text-gray-500 text-xs sm:text-sm md:text-base mb-4 sm:mb-6 md:mb-10">{currentQuestion.description}</p>
+                            <p
+                                dir={/[\u0600-\u06FF]/.test(currentQuestion.description) ? 'rtl' : 'ltr'}
+                                className={`text-gray-500 text-xs sm:text-sm md:text-base mb-4 sm:mb-6 md:mb-10 ${/[\u0600-\u06FF]/.test(currentQuestion.description) ? 'text-right' : 'text-left'}`}
+                            >
+                                {currentQuestion.description}
+                            </p>
                         )}
                         {!currentQuestion?.description && <div className="mb-4 sm:mb-6 md:mb-10"></div>}
 

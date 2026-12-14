@@ -91,7 +91,7 @@ function StatusTable({ userCourses, loading }) {
             </div>
 
             {/* Table view */}
-            <div className="overflow-x-auto small-scroller -mx-1 sm:mx-0">
+            <div className="overflow-x-scroll small-scroller -mx-1 sm:mx-0">
                 <div className="w-full min-w-[760px] md:min-w-full px-1 sm:px-0">
                     <table className="w-full text-left border-collapse">
                         <thead className="bg-gray-50/90 backdrop-blur-sm sticky top-0 z-10 border-b border-gray-100">
@@ -164,23 +164,19 @@ function StatusTable({ userCourses, loading }) {
             <style dangerouslySetInnerHTML={{
                 __html: `
                     .small-scroller::-webkit-scrollbar {
-                        width: 4px;
-                        height: 4px;
+                        width: 8px;
+                        height: 8px;
                     }
                     .small-scroller::-webkit-scrollbar-track {
-                        background: #f8fafc;
+                        background: #F1F5F9;
                         border-radius: 9999px;
                     }
                     .small-scroller::-webkit-scrollbar-thumb {
-                        background: #cbd5e1;
+                        background: linear-gradient(90deg, #4B6BF5 0%, #A892FF 100%);
                         border-radius: 9999px;
                     }
                     .small-scroller::-webkit-scrollbar-thumb:hover {
-                        background: #94a3b8;
-                    }
-                    .small-scroller {
-                        scrollbar-width: thin;
-                        scrollbar-color: #cbd5e1 #f8fafc;
+                        background: linear-gradient(90deg, #3758EE 0%, #9074FC 100%);
                     }
                 `
             }} />

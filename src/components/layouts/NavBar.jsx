@@ -73,6 +73,7 @@ function Navbar({ onMenuClick, hideMenu = false, title }) {
         '/certificates': 'Certificates',
         '/profile': 'Profile',
         '/help-center': 'Help Center',
+        '/quiz': 'Quiz',
 
         // Admin Paths
         '/admin-dashboard': 'Dashboard',

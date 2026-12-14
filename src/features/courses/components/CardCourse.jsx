@@ -398,9 +398,9 @@ const CardCourse = ({ course, isAdmin = false }) => {
                             navigate(`/course-view?id=${courseId}`);
                           }
                         } else if (isEnrollmentUpcoming) {
-                          toast(`Enrollment starts on ${enrollmentStart.toLocaleDateString()}`, { icon: "⏳" });
+                          toast(`Enrollment starts on ${enrollmentStart.toLocaleDateString('en-GB')}`, { icon: "⏳" });
                         } else if (isEnrollmentClosed) {
-                          toast(`Enrollment closed on ${enrollmentEnd.toLocaleDateString()}`, { icon: "🔒" });
+                          toast(`Enrollment closed on ${enrollmentEnd.toLocaleDateString('en-GB')}`, { icon: "🔒" });
                         } else {
                           proceedWithEnrollment(batch._id);
                         }
@@ -430,19 +430,19 @@ const CardCourse = ({ course, isAdmin = false }) => {
                         <div className="flex flex-col min-w-0">
                           <span className="text-[9px] sm:text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-0.5">Course Schedule</span>
                           <span className="text-[11px] min-[360px]:text-[12px] sm:text-[13px] leading-tight text-gray-600 truncate">
-                            Starts: <span className="font-semibold text-gray-800">{new Date(batch.startDate).toLocaleDateString()}</span>
+                            Starts: <span className="font-semibold text-gray-800">{new Date(batch.startDate).toLocaleDateString('en-GB')}</span>
                           </span>
                           <span className="text-[11px] min-[360px]:text-[12px] sm:text-[13px] leading-tight text-gray-600 truncate mt-0.5">
-                            Ends: <span className="font-semibold text-gray-800">{new Date(batch.endDate).toLocaleDateString()}</span>
+                            Ends: <span className="font-semibold text-gray-800">{new Date(batch.endDate).toLocaleDateString('en-GB')}</span>
                           </span>
                         </div>
                         <div className="flex flex-col min-w-0">
                           <span className="text-[9px] sm:text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-0.5">Enrollment Window</span>
                           <span className="text-[11px] min-[360px]:text-[12px] sm:text-[13px] leading-tight text-gray-600 truncate">
-                            Starts: <span className="font-semibold text-gray-800">{enrollmentStart ? enrollmentStart.toLocaleDateString() : 'N/A'}</span>
+                            Starts: <span className="font-semibold text-gray-800">{enrollmentStart ? enrollmentStart.toLocaleDateString('en-GB') : 'N/A'}</span>
                           </span>
                           <span className="text-[11px] min-[360px]:text-[12px] sm:text-[13px] leading-tight text-gray-600 truncate mt-0.5">
-                            Ends: <span className="font-semibold text-gray-800">{enrollmentEnd ? enrollmentEnd.toLocaleDateString() : 'N/A'}</span>
+                            Ends: <span className="font-semibold text-gray-800">{enrollmentEnd ? enrollmentEnd.toLocaleDateString('en-GB') : 'N/A'}</span>
                           </span>
                         </div>
                       </div>

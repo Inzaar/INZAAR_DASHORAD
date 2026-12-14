@@ -1,9 +1,13 @@
 import CourseCard from '@/components/shared/CourseCard'
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { BookOpen } from 'lucide-react';
+import GradiantButton from '@/components/ui/buttons/GradiantButton';
 
 function EnrolledCourse({ userCourses = [], loading }) {
     const { t } = useTranslation();
+    const navigate = useNavigate();
     return (
         <div className="w-full flex flex-col">
             <div 
@@ -39,7 +43,21 @@ function EnrolledCourse({ userCourses = [], loading }) {
                         ))}
                     </>
                 ) : userCourses?.length === 0 ? (
-                    <p className="text-gray-500 h-[160px] w-full flex items-center justify-center">{t('no_any_course_enrolled_yet', 'No any course enrolled yet')}</p>
+                    <div className="w-full min-h-[180px] flex flex-col items-center justify-center gap-3 py-6 px-4 text-center">
+                        <div className="w-12 h-12 rounded-full bg-indigo-50 text-[#3758EE] flex items-center justify-center">
+                            <BookOpen size={24} />
+                        </div>
+                        <p className="text-gray-600 text-sm sm:text-base font-medium max-w-md">
+                            {t('no_any_course_enrolled_yet', 'No courses yet — explore courses to get started!')}
+                        </p>
+                        <GradiantButton
+                            type="button"
+                            onClick={() => navigate('/courses')}
+                            className="px-6 py-2.5 text-sm font-medium rounded-lg shadow-md"
+                        >
+                            {t('explore_courses', 'Explore Courses')}
+                        </GradiantButton>
+                    </div>
                 ) : (
                     userCourses?.map((course) => (
                         <CourseCard 

@@ -43,7 +43,7 @@ const SemesterBatchesListModal = ({ isOpen, onClose, batches, onOpenScheduleModa
                                             {batch.name || "Unnamed Batch"}
                                         </p>
                                         <p className="text-xs text-gray-600 mt-1">
-                                            {format(start, "MMM dd, yyyy")} - {format(end, "MMM dd, yyyy")}
+                                            {format(start, "dd/MM/yyyy")} - {format(end, "dd/MM/yyyy")}
                                         </p>
                                         <p className="text-xs text-gray-500 flex items-center gap-2 mt-0.5">
                                             <span className="flex items-center gap-1">

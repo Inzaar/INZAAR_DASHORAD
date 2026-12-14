@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, CheckCircle2 } from 'lucide-react'
 import AuthPage from '../../../components/layouts/AuthPage'
 import AuthLeft from '../components/AuthLeft'
 import AuthRight from '../components/AuthRight'
@@ -31,6 +31,7 @@ function RegisterPageP2() {
   const [resending, setResending] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [genderError, setGenderError] = useState('');
   const [dobError, setDobError] = useState('');
   const [nationalityError, setNationalityError] = useState('');
@@ -186,14 +187,9 @@ function RegisterPageP2() {
       });
 
       if (res.data.success) {
-        setMessage(t('auth.account_created_success', 'Account verified & created successfully! Redirecting to login...'));
         // Clear stored form data
         sessionStorage.removeItem('registerFormData');
-        
-        // Redirect to login screen after 1.2 seconds
-        setTimeout(() => {
-          navigate({ pathname: '/login', search: location.search });
-        }, 1200);
+        setShowSuccessModal(true);
       } else {
         setError(res.data.message || t('auth.registration_failed', 'Registration failed.'));
       }
@@ -382,6 +378,37 @@ function RegisterPageP2() {
           </form>
         )}
       </AuthRight>
+
+      {showSuccessModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="account-created-title"
+        >
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 sm:p-8 text-center flex flex-col items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+              <CheckCircle2 size={36} />
+            </div>
+            <h3
+              id="account-created-title"
+              className="text-xl sm:text-2xl font-bold text-[#00235A]"
+            >
+              {t('auth.account_created_title', 'Account Created!')}
+            </h3>
+            <p className="text-gray-600 text-sm sm:text-base">
+              {t('auth.account_created_popup_message', 'Your account has been created successfully.')}
+            </p>
+            <GradiantButton
+              type="button"
+              onClick={() => navigate({ pathname: '/login', search: location.search })}
+              className="w-full h-[48px] sm:h-[52px] rounded mt-2"
+            >
+              {t('auth.back_to_login', 'Back to Login')}
+            </GradiantButton>
+          </div>
+        </div>
+      )}
     </AuthPage>
   )
 }
