@@ -542,6 +542,8 @@ const CourseView = () => {
     const canEdit = (user?.role === 'admin' || (user?.role === 'moderator' && user?.assignedFeatures?.some(f => ['Courses Management', 'Course Management', 'Courses'].includes(f)))) && isAdminView;
     const hideSidebarAndCards = (isEditingAssignment || isEditingQuiz) && isAdminView;
     const isModeratorViewingStudent = isAdminView && !!userId;
+    const [lockedLectureModalOpen, setLockedLectureModalOpen] = useState(false);
+    const [fallbackLecture, setFallbackLecture] = useState(null);
 
     // Effects
     useEffect(() => {
@@ -868,7 +870,16 @@ const CourseView = () => {
                 const ongoingLecId = data.ongoingLecture ? (data.ongoingLecture.id || data.ongoingLecture._id) : null;
                 const ongoingLec = ongoingLecId ? (normalizedLecs.find(l => String(l.id) === String(ongoingLecId) || String(l._id) === String(ongoingLecId)) || data.ongoingLecture) : null;
 
-                const rawStart = targetLec || savedLec || ongoingLec || videoLecs[0] || normalizedLecs[0] || null;
+                const isTargetLocked = !isAdminView && targetLec && targetLec.isLocked;
+                const unlockedFallback = [savedLec, ongoingLec, videoLecs[0], normalizedLecs[0]].find(l => l && !l.isLocked) || null;
+                if (isTargetLocked) {
+                    setFallbackLecture(unlockedFallback);
+                    setLockedLectureModalOpen(true);
+                }
+
+                const rawStart = isTargetLocked
+                    ? unlockedFallback
+                    : (targetLec || savedLec || ongoingLec || videoLecs[0] || normalizedLecs[0] || null);
 
                 if (rawStart) {
                     setCurrentLecture({
@@ -919,6 +930,17 @@ const CourseView = () => {
     useEffect(() => {
         const fetchAllNotes = async () => {
             if (!courseData) return;
+            const preloadedNotes = courseData.lectureNotes || courseData.notes;
+            if (Array.isArray(preloadedNotes)) {
+                setNotes(preloadedNotes.map(n => ({
+                    id: n._id || n.id,
+                    lectureId: n.lectureId?._id || n.lectureId,
+                    timestamp: n.timestamp || formatTime(n.videoTime),
+                    text: n.text ?? n.content,
+                    videoTime: n.videoTime
+                })));
+                return;
+            }
             const lecs = courseData.lecturePlaylist || courseData.lectures || [];
             if (lecs.length === 0) return;
 
@@ -4270,6 +4292,45 @@ const CourseView = () => {
                                 Yes, Delete
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+            {lockedLectureModalOpen && (
+                <div
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="locked-lecture-title"
+                >
+                    <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 sm:p-8 text-center flex flex-col items-center gap-4">
+                        <div className="w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
+                            <Lock size={32} />
+                        </div>
+                        <h3 id="locked-lecture-title" className="text-xl sm:text-2xl font-bold text-gray-900">
+                            {t('course.lecture_locked_title', 'Lecture Locked')}
+                        </h3>
+                        <p className="text-gray-600 text-sm sm:text-base">
+                            {t('course.lecture_locked_message', 'You cannot open this lecture because it is locked.')}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setLockedLectureModalOpen(false);
+                                if (fallbackLecture) {
+                                    const fbId = fallbackLecture.id || fallbackLecture._id;
+                                    const params = new URLSearchParams(location.search || window.location.search);
+                                    if (fbId) {
+                                        params.set('lectureId', String(fbId));
+                                        navigate(`${location.pathname}?${params.toString()}`, { replace: true });
+                                    }
+                                } else {
+                                    navigate(-1);
+                                }
+                            }}
+                            className="w-full py-3 px-6 bg-gradient-to-r from-[#4B6BF5] to-[#B566E7] text-white rounded-xl font-semibold text-sm sm:text-base shadow-md hover:opacity-95 transition-all cursor-pointer mt-2"
+                        >
+                            {t('common.go_back', 'Go Back')}
+                        </button>
                     </div>
                 </div>
             )}
