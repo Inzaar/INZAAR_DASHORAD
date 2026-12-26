@@ -279,7 +279,7 @@ const StudentCourseDashboard = ({ profileData }) => {
     ];
 
     const userCoursesData = {
-        hoursSpent: { sun: 0.8, mon: 1.2, tue: 1.5, wed: 2.0, thu: 1.0, fri: 0.5, sat: 0.8 },
+        hoursSpent: selectedCourseData?.hoursSpent || { sun: 0, mon: 0, tue: 0, wed: 0, thu: 0, fri: 0, sat: 0 },
         stats: { totalEnrolled: stats.progress, improvement: stats.improvement }
     };
 

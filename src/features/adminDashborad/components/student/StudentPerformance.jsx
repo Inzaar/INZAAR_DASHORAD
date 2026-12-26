@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import MetricCard from '@/components/shared/MetricCard';
 import OverviewCard from '@/components/shared/OverviewCard';
 import PerformanceCard from '@/components/shared/PerformanceCard';
@@ -14,6 +15,13 @@ const StudentPerformance = ({ profileData }) => {
     const { t } = useTranslation();
 
     const navigate = useNavigate();
+    const { user: currentUser } = useAuth();
+    const canManageCourses =
+        currentUser?.role === 'admin' ||
+        (currentUser?.role === 'moderator' &&
+            currentUser?.assignedFeatures?.some(f =>
+                ['Courses Management', 'Course Management', 'Courses'].includes(f)
+            ));
     const [currentPage, setCurrentPage] = useState(1);
     const user = profileData?.user || {};
     const enrolledCourses = profileData?.enrolledCourses || [];
@@ -45,14 +53,14 @@ const StudentPerformance = ({ profileData }) => {
     }));
 
     const userCoursesData = {
-        hoursSpent: {
-            sun: 15,
-            mon: 24,
-            tue: 12,
-            wed: 20,
-            thu: 15,
-            fri: 22,
-            sat: 15
+        hoursSpent: profileData?.hoursSpent || {
+            sun: 0,
+            mon: 0,
+            tue: 0,
+            wed: 0,
+            thu: 0,
+            fri: 0,
+            sat: 0
         }
     };
 
@@ -93,7 +101,7 @@ const StudentPerformance = ({ profileData }) => {
                                     color: "#3758EE"
                                 },
                                 col3: {
-                                    value: stats.timeSpent || "12h 30m",
+                                    value: stats.timeSpentLastWeek || "0h 0m",
                                     label: "Time Spent Last week",
                                     shortLabel: "Time Spent",
                                     color: "#B666E7"
@@ -167,7 +175,9 @@ const StudentPerformance = ({ profileData }) => {
                                 <th className="px-2 sm:px-3 xl:px-4 py-2.5 sm:py-3.5 text-center">Lectures</th>
                                 <th className="px-2 sm:px-3 xl:px-4 py-2.5 sm:py-3.5 text-center">Performance</th>
                                 <th className="px-2 sm:px-3 xl:px-4 py-2.5 sm:py-3.5 text-center">{t("status", "Status")}</th>
-                                <th className="px-2 sm:px-3 xl:px-4 py-2.5 sm:py-3.5 text-center">{t("action", "Action")}</th>
+                                {canManageCourses && (
+                                    <th className="px-2 sm:px-3 xl:px-4 py-2.5 sm:py-3.5 text-center">{t("action", "Action")}</th>
+                                )}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
@@ -203,18 +213,20 @@ const StudentPerformance = ({ profileData }) => {
                                             {row.status}
                                         </span>
                                     </td>
-                                    <td className="px-2 sm:px-3 xl:px-4 py-2 sm:py-2.5 xl:py-3.5 text-center whitespace-nowrap">
-                                        <GradiantButton
-                                            onClick={() => navigate(`/admin-course-play?id=${row.courseId || row.id}&userId=${user._id || user.id}`)}
-                                            className="bg-[#3758EE] text-white text-[10px] sm:text-[11px] font-bold px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-md hover:bg-blue-600 transition-colors shadow-xs"
-                                        >
-                                            View Details
-                                        </GradiantButton>
-                                    </td>
+                                    {canManageCourses && (
+                                        <td className="px-2 sm:px-3 xl:px-4 py-2 sm:py-2.5 xl:py-3.5 text-center whitespace-nowrap">
+                                            <GradiantButton
+                                                onClick={() => navigate(`/admin-course-play?id=${row.courseId || row.id}&userId=${user._id || user.id}`)}
+                                                className="bg-[#3758EE] text-white text-[10px] sm:text-[11px] font-bold px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-md hover:bg-blue-600 transition-colors shadow-xs"
+                                            >
+                                                View Details
+                                            </GradiantButton>
+                                        </td>
+                                    )}
                                 </tr>
                             )) : (
                                 <tr>
-                                    <td colSpan="7" className="py-8 text-center text-gray-400 italic text-xs sm:text-sm">No enrollment data found in table.</td>
+                                    <td colSpan={canManageCourses ? 7 : 6} className="py-8 text-center text-gray-400 italic text-xs sm:text-sm">No enrollment data found in table.</td>
                                 </tr>
                             )}
                         </tbody>
