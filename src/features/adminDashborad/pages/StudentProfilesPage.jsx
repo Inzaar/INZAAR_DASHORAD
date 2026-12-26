@@ -314,10 +314,39 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
     const pendingCount = students.filter(s => s.status === 'Pending').length;
 
     const stats = [
-        { title: `Total ${genderFilter === 'All' ? '' : genderFilter + ' '}${t('students', 'Students')}`, value: (statsData?.totalRegistered || 0).toString(), trend: "+ 2.4%", trendDirection: "up", trendText: t("vs_last_month", "vs last month"), type: "" },
-        { title: t("active_students", "Active Students"), value: (statsData?.active || 0).toString(), trend: "+ 2.4%", trendDirection: "up", trendText: t("vs_last_month", "vs last month"), type: "Active" },
-        { title: t("inactive_students", "Inactive Students"), value: (statsData?.inactive || 0).toString(), trend: "- 2.4%", trendDirection: "down", trendText: t("vs_last_month", "vs last month"), type: "In-active" },
-        { title: `Pending ${genderFilter === 'All' ? '' : genderFilter + ' '}${t('students', 'Students')}`, value: (statsData?.pending || 0).toString(), trend: "+ 1.2%", trendDirection: "up", trendText: t("vs_last_month", "vs last month"), isGray: true, type: "Pending" },
+        {
+            title: `Total ${genderFilter === 'All' ? '' : genderFilter + ' '}${t('students', 'Students')}`,
+            value: (statsData?.totalRegistered || 0).toString(),
+            trend: statsData?.trends?.total?.value ?? "0%",
+            trendDirection: statsData?.trends?.total?.direction ?? "up",
+            trendText: t("vs_last_month", "vs last month"),
+            type: ""
+        },
+        {
+            title: t("active_students", "Active Students"),
+            value: (statsData?.active || 0).toString(),
+            trend: statsData?.trends?.active?.value ?? "0%",
+            trendDirection: statsData?.trends?.active?.direction ?? "up",
+            trendText: t("vs_last_month", "vs last month"),
+            type: "Active"
+        },
+        {
+            title: t("inactive_students", "Inactive Students"),
+            value: (statsData?.inactive || 0).toString(),
+            trend: statsData?.trends?.inactive?.value ?? "0%",
+            trendDirection: statsData?.trends?.inactive?.direction ?? "up",
+            trendText: t("vs_last_month", "vs last month"),
+            type: "In-active"
+        },
+        {
+            title: `Pending ${genderFilter === 'All' ? '' : genderFilter + ' '}${t('students', 'Students')}`,
+            value: (statsData?.pending || 0).toString(),
+            trend: statsData?.trends?.pending?.value ?? "0%",
+            trendDirection: statsData?.trends?.pending?.direction ?? "up",
+            trendText: t("vs_last_month", "vs last month"),
+            isGray: true,
+            type: "Pending"
+        },
     ];
 
     return (
@@ -395,9 +424,11 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
                                                 total={statsData?.genderBreakdown?.male?.total || 0}
                                                 active={statsData?.genderBreakdown?.male?.active || 0}
                                                 inactive={statsData?.genderBreakdown?.male?.inactive || 0}
-                                                trend="2.4%"
-                                                trendDirection="up"
+                                                trend={statsData?.genderBreakdown?.male?.trend?.value ?? "0%"}
+                                                trendDirection={statsData?.genderBreakdown?.male?.trend?.direction ?? "up"}
                                                 trendText={t("vs_last_month", "vs last month")}
+                                                activePct={statsData?.genderBreakdown?.male?.activePct}
+                                                inactivePct={statsData?.genderBreakdown?.male?.inactivePct}
                                                 color="#00C896"
                                             />
                                         )}
@@ -407,9 +438,11 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
                                                 total={statsData?.genderBreakdown?.female?.total || 0}
                                                 active={statsData?.genderBreakdown?.female?.active || 0}
                                                 inactive={statsData?.genderBreakdown?.female?.inactive || 0}
-                                                trend="2.4%"
-                                                trendDirection="up"
+                                                trend={statsData?.genderBreakdown?.female?.trend?.value ?? "0%"}
+                                                trendDirection={statsData?.genderBreakdown?.female?.trend?.direction ?? "up"}
                                                 trendText={t("vs_last_month", "vs last month")}
+                                                activePct={statsData?.genderBreakdown?.female?.activePct}
+                                                inactivePct={statsData?.genderBreakdown?.female?.inactivePct}
                                                 color="#00C896"
                                             />
                                         )}

@@ -6,18 +6,20 @@ const ChartStatsCard = ({
     total, 
     active, 
     inactive, 
-    trend, 
-    trendDirection, 
+    trend = "0%", 
+    trendDirection = "up", 
     trendText,
+    activePct,
+    inactivePct,
     data,
     color
 }) => {
     const isUp = trendDirection === 'up';
+    const computedActivePct = activePct !== undefined ? activePct : (total > 0 ? Math.round((active / total) * 100) : 0);
+    const computedInactivePct = inactivePct !== undefined ? inactivePct : (total > 0 ? Math.round((inactive / total) * 100) : 0);
     
-    // Fake data for the tiny chart
     const chartData = data || [
-        { value: 10 }, { value: 10 }, { value: 20 }, { value: 15 }, 
-        { value: 30 }, { value: 25 }, { value: 40 }, { value: 45 }
+        { value: 0 }, { value: active }, { value: total }
     ];
 
     return (
@@ -67,14 +69,14 @@ const ChartStatsCard = ({
                     <div className="flex flex-col items-center">
                         <div className="flex items-center gap-1">
                             <span className="text-[14px] font-bold text-gray-900">{active}</span>
-                            <span className="px-1 py-[1px] bg-red-50 text-red-500 rounded text-[8px] font-bold leading-none">15% ▾</span>
+                            <span className="px-1 py-[1px] bg-[#E6F9F4] text-[#00C896] rounded text-[8px] font-bold leading-none">{computedActivePct}%</span>
                         </div>
                         <span className="text-[8px] font-bold text-gray-400">Active Students</span>
                     </div>
                     <div className="flex flex-col items-center">
                         <div className="flex items-center gap-1">
                             <span className="text-[14px] font-bold text-gray-900">{inactive}</span>
-                            <span className="px-1 py-[1px] bg-[#E6F9F4] text-[#00C896] rounded text-[8px] font-bold leading-none">21% ▴</span>
+                            <span className="px-1 py-[1px] bg-gray-100 text-gray-500 rounded text-[8px] font-bold leading-none">{computedInactivePct}%</span>
                         </div>
                         <span className="text-[8px] font-bold text-gray-400">Inactive Students</span>
                     </div>
