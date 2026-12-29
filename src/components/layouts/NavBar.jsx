@@ -1,4 +1,5 @@
 import React from "react";
+import {NOTIFICATIONS_PATH} from "@/lib/notificationNavigation";
 import { CiBellOn } from "react-icons/ci";
 import { Menu, User, LogOut } from "lucide-react";
 import Profilelogo from "../../assets/images/course2.png";
@@ -78,7 +79,7 @@ function Navbar({ onMenuClick, hideMenu = false, title }) {
         // Admin Paths
         '/admin-dashboard': 'Dashboard',
         '/admin-calendar': 'Calendar',
-        '/admin-notifications': 'Notification',
+        '/admin-notifications': 'Notifications',
         '/admin-moderators': 'All Moderators',
         '/admin-moderators/all': 'All Moderators',
         '/admin-moderators/male': 'Male Moderators',
@@ -140,6 +141,7 @@ function Navbar({ onMenuClick, hideMenu = false, title }) {
                     <div className="flex items-center gap-1 sm:gap-3 min-w-0">
                         {!hideMenu && (
                             <button
+                                aria-label={t("open_menu", "Open menu")}
                                 onClick={onMenuClick}
                                 className="lg:hidden p-1 sm:p-1.5 hover:bg-white/20 rounded-md transition-colors text-[#2C2C2C] shrink-0"
                             >
@@ -158,8 +160,11 @@ function Navbar({ onMenuClick, hideMenu = false, title }) {
                 </div>
 
                 <div className="flex items-center gap-1.5 sm:gap-4 shrink-0 px-0 sm:px-0">
-                    <div
-                        onClick={() => user?.role === 'admin' ? navigate('/admin-notifications') : navigate('/notifications')}
+                    <button
+                        type="button"
+                        aria-label={t("notifications", "Notifications")}
+                        title={t("notifications", "Notifications")}
+                        onClick={() => navigate(NOTIFICATIONS_PATH)}
                         className="relative w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] bg-white/10 flex items-center justify-center rounded-lg shadow-sm border border-white/10 hover:bg-white/20 transition-all cursor-pointer"
                     >
                         <CiBellOn className="text-[16px] sm:text-[20px] text-[#2C2C2C]" />
@@ -168,7 +173,7 @@ function Navbar({ onMenuClick, hideMenu = false, title }) {
                                 {unreadCount}
                             </span>
                         )}
-                    </div>
+                    </button>
 
                     <div className="relative" ref={langDropdownRef}>
                         <div

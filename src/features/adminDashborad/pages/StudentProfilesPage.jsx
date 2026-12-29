@@ -8,7 +8,7 @@ import StatsCard from '../components/StatsCard';
 import ChartStatsCard from '../components/ChartStatsCard';
 import { Search, Plus, ChevronDown, MoreVertical, X, Eye, EyeOff, Loader } from 'lucide-react';
 import { BiFilterAlt } from 'react-icons/bi';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getStudentProfiles, adminCreateStudent } from '@/api/user';
 import { checkUsername, checkEmail } from '@/api/auth';
 import { useAuth } from '@/context/AuthContext';
@@ -26,6 +26,10 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
     const genderFilter = (user?.role === 'moderator' && user?.gender) ? user.gender : propGenderFilter;
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const navigate = useNavigate();
+    const [params] = useSearchParams();
+    const digestDate = user?.role === "admin" ? params.get("enrolled") : null;
+    const cutoff = digestDate ? params.get("until") : null;
+    const digestFrom = digestDate ? params.get("from") : null;
     const [searchType, setSearchType] = useState('NAME'); // 'NAME' or 'PHONE'
     const [students, setStudents] = useState([]);
     const [statsData, setStatsData] = useState({
@@ -101,7 +105,7 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
     const fetchStudentsData = async (pageToFetch = currentPage) => {
         try {
             setIsLoading(true);
-            const res = await getStudentProfiles(pageToFetch, 10, searchText, statusFilter, genderFilter, fromDate, toDate, searchType);
+            const res = await getStudentProfiles(pageToFetch, 10, searchText, statusFilter, genderFilter, fromDate, toDate, searchType, digestDate, cutoff, digestFrom);
             if (res?.data) {
                 setStudents(res.data.students || []);
                 setTotalPages(res.data.totalPages || 1);
@@ -150,7 +154,7 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
         setCurrentPage(1);
         setStatusFilter("");
         fetchStudentsData(1);
-    }, [genderFilter]);
+    }, [genderFilter, digestDate, cutoff, digestFrom]);
 
     useEffect(() => {
         fetchStudentsData(currentPage);
@@ -353,6 +357,14 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
         <div className="h-screen w-screen flex items-center justify-center font-sans">
             <div className="relative w-full max-w-[1920px] max-h-[1680px] mx-auto flex flex-col bg-[#F8F9FA] h-screen overflow-hidden gap-3 sm:gap-4">
                 <Navbar onMenuClick={toggleSidebar} />
+                {digestDate && cutoff && (
+                    <div className="mx-4 flex items-center justify-between gap-2 rounded-lg bg-teal-50 px-4 py-2 text-sm text-teal-900">
+                        <span>Enrollment digest · {digestDate}{digestFrom ? " · includes late enrollments from yesterday" : ""}</span>
+                        <button type="button" className="font-semibold underline" onClick={() => navigate("/student-profiles/all")}>
+                            Show all students
+                        </button>
+                    </div>
+                )}
 
                 <div className='flex flex-col lg:flex-row px-2 sm:px-4 gap-3 sm:gap-4 flex-1 overflow-hidden relative pb-2 sm:pb-4'>
 

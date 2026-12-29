@@ -14,7 +14,13 @@ export function Calendar18() {
     let localeToUse = enUS;
     if (i18n.language === 'ur') localeToUse = enUS; // date-fns doesn't have ur locale yet
     if (i18n.language === 'ar') localeToUse = arSA;
-    const [date, setDate] = React.useState()
+    const params=new URLSearchParams(window.location.search);
+    const dateParam=params.get("date");
+    const [date, setDate] = React.useState(()=>dateParam && Number.isFinite(Date.parse(dateParam))?new Date(dateParam+"T12:00:00"):undefined)
+    const calendar=React.useRef(null);
+    React.useEffect(()=>{
+        if(params.has("eventId")&&calendar.current?.offsetWidth) calendar.current.scrollIntoView({block:"center"});
+    },[])
     const [events, setEvents] = React.useState([])
 
     React.useEffect(() => {
@@ -32,7 +38,8 @@ export function Calendar18() {
     }, [])
 
     return (
-        <Calendar
+        <div ref={calendar} className="w-full h-full">
+        <Calendar defaultMonth={date}
             locale={localeToUse}
             mode="single"
             selected={date}
@@ -126,6 +133,6 @@ export function Calendar18() {
                 today: "text-[#3758EE] font-bold",
                 sunday: "text-[#3758EE] font-bold"
             }}
-        />
+        /></div>
     )
 }

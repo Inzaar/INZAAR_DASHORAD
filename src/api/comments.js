@@ -1,8 +1,8 @@
 import axiosInstance from "./axiosInstance";
 
-export const getComments = (lectureId, studentId) => {
+export const getComments = (lectureId, studentId, enrollmentId) => {
     return axiosInstance.get("/comments", {
-        params: { lectureId, studentId },
+        params: { lectureId, studentId, enrollmentId },
         withCredentials: true,
     });
 };

@@ -95,13 +95,13 @@ const CourseInfoModal = ({ isOpen, onClose, courseData }) => {
         {
             icon: <Award className="text-[#6366F1]" size={18} />,
             label: "Certificate Criteria",
-            value: `${courseData.certificateCriteria ?? 90}% Progress required`,
+            value: `${courseData.certificateCriteria ?? 90}% quiz average required`,
             bgColor: "bg-indigo-50/60"
         },
         {
             icon: <Unlock className="text-[#14B8A6]" size={18} />,
             label: "Lecture Unlock Criteria",
-            value: `${courseData.unlockCriteria ?? 90}% Watched to unlock next`,
+            value: `${courseData.unlockCriteria ?? 70}% Watched to unlock next`,
             bgColor: "bg-teal-50/60"
         }
     ];

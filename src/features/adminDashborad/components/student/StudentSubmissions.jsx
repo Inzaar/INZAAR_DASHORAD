@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FiSearch, FiChevronDown, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { getUserSubmissions, gradeSubmission, grantExtraAttempt, extendSubmissionDueDate } from '@/api/user';
+import api from '@/api/axiosInstance';
 import toast from 'react-hot-toast';
 import { PaginationContent, PaginationItem, PaginationPrevious, PaginationNext, PaginationEllipsis, PaginationLink } from '@/components/ui/Pagination';
 
@@ -91,7 +92,7 @@ const StudentSubmissions = ({ profileData }) => {
 
     const handleView = (sub) => {
         setSelectedSubmission(sub);
-        setScoreInput(sub.rawScore !== undefined ? sub.rawScore : '');
+        setScoreInput(sub.rawScore ?? "");
         setFeedbackInput(sub.feedback || '');
     };
 
@@ -99,6 +100,21 @@ const StudentSubmissions = ({ profileData }) => {
         setSelectedSubmission(null);
     };
 
+    const [decisionNote,setDecisionNote]=useState("");
+    const decide=async approved=>{
+        setActionLoading(true);
+        const item=selectedSubmission;
+        try{
+            const request=item.extensionRequest;
+            await api.patch("/enrollments/"+item.enrollmentId+"/requests/"+request.requestId,{approved,note:decisionNote,days:3});
+            const next={...item,extensionRequest:{...request,status:approved?"approved":"rejected"}};
+            setSelectedSubmission(next);
+            setDecisionNote("");
+            setSubmissionsData(old=>old.map(c=>({...c,submissions:c.submissions.map(s=>s.id===item.id?next:s)})));
+            toast.success(approved?"Request approved":"Request rejected");
+        }catch(err){toast.error(err.response?.data?.message||"Could not save the decision")}
+        finally{setActionLoading(false)}
+    };
     const handleGrantAttempt = async (increment = 1) => {
         if (!selectedSubmission || !profileData?.user?._id) return;
         try {
@@ -164,7 +180,11 @@ const StudentSubmissions = ({ profileData }) => {
 
         try {
             setIsSubmitting(true);
-            const scoreValue = scoreInput ? Number(scoreInput) : null;
+            if(scoreInput==="" || scoreInput==null || Number(scoreInput)<0 || Number(scoreInput)>100){
+                toast.error("Enter marks from 0 to 100");
+                return;
+            }
+            const scoreValue = Number(scoreInput);
             await gradeSubmission(profileData.user._id, selectedSubmission.id, {
                 score: scoreValue,
                 totalScore: 100,
@@ -592,23 +612,10 @@ const StudentSubmissions = ({ profileData }) => {
                                 <span className="text-[11px] text-amber-700">
                                     Requested: {new Date(selectedSubmission.extensionRequest.requestedAt).toLocaleString()}
                                 </span>
-                                <div className="flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        disabled={actionLoading}
-                                        onClick={() => handleGrantAttempt(1)}
-                                        className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-[4px] text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
-                                    >
-                                        Grant +1 Attempt
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={actionLoading}
-                                        onClick={() => handleExtendDueDate({ days: 3 })}
-                                        className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-[4px] text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
-                                    >
-                                        Extend +3 Days
-                                    </button>
+                                <div className="flex flex-wrap gap-2">
+                                    <input className="rounded border border-amber-200 bg-white p-2 text-sm" maxLength={120} placeholder="Optional decision note" value={decisionNote} onChange={e=>setDecisionNote(e.target.value)}/>
+                                    <button disabled={actionLoading} onClick={()=>decide(true)} className="rounded bg-blue-600 text-white px-3 py-2 text-sm">Approve {({both:"+1 attempt and 3 days",due_date:"+3 days"})[selectedSubmission.extensionRequest.requestType]||"+1 attempt"}</button>
+                                    <button disabled={actionLoading} onClick={()=>decide(false)} className="rounded bg-white border border-red-200 text-red-700 px-3 py-2 text-sm">Reject</button>
                                 </div>
                             </div>
                         </div>
@@ -637,7 +644,7 @@ const StudentSubmissions = ({ profileData }) => {
                     </div>
 
                     {/* Attempts & Submission Policy Exceptions Card */}
-                    {selectedSubmission.type === 'Assignment' && (
+                    {selectedSubmission.type === 'Assignment' && !(selectedSubmission.extensionRequest?.hasRequested && selectedSubmission.extensionRequest?.status==='pending') && (
                         <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm flex flex-col gap-5">
                             <div className="flex justify-between items-center border-b border-gray-100 pb-3">
                                 <h3 className="text-[15px] font-bold text-gray-800">Attempts & Deadline Exceptions</h3>
@@ -737,7 +744,7 @@ const StudentSubmissions = ({ profileData }) => {
                     )}
 
                     {/* Grading Card (Only for Assignments) */}
-                    {selectedSubmission.type === 'Assignment' && (
+                    {selectedSubmission.type === "Assignment" && selectedSubmission.fileUrl && (
                         <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm flex flex-col gap-6">
                             <h3 className="text-[16px] font-bold text-gray-800">Grading</h3>
 

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import api from '@/api/axiosInstance';
+import toast from 'react-hot-toast';
 import Navbar from '@/components/layouts/NavBar';
 import { ChevronRight, RotateCcw, Trophy, Loader, CheckCircle2, XCircle, FileText, ArrowLeft, HelpCircle, AlertCircle, X } from 'lucide-react';
 import { getQuizById, submitQuiz, getLatestQuizAttempt } from '@/api/quiz';
@@ -18,6 +20,7 @@ const QuizTakePage = () => {
     const lectureId = queryParams.get('lectureId');
     const isAdminView = location.pathname.includes('admin') || queryParams.get('admin') === 'true';
 
+    const [reason,setReason]=useState("");
     const [quizData, setQuizData] = useState(null);
     const [activeQuestions, setActiveQuestions] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -81,13 +84,17 @@ const QuizTakePage = () => {
                 // Fetch latest attempt if not available in location state
                 if (!result) {
                     try {
-                        const attemptRes = await getLatestQuizAttempt(quizId, {
+                        const attemptRes = await getLatestQuizAttempt(res.data._id || quizId, {
                             courseId,
                             enrollmentId,
                             batchId
                         });
                         if (attemptRes?.data) {
                             setResult(attemptRes.data);
+                            if(attemptRes.data.policy?.left===0){
+                                setIsStarted(true);
+                                setIsCompleted(true);
+                            }
                             if (attemptRes.data.submittedAnswers) {
                                 setSelectedAnswers(attemptRes.data.submittedAnswers);
                             }
@@ -151,7 +158,7 @@ const QuizTakePage = () => {
     const handleSubmit = async (finalAnswers) => {
         setSubmitting(true);
         try {
-            const res = await submitQuiz(quizId, {
+            const res = await submitQuiz(quizData?._id||quizId, {
                 courseId,
                 enrollmentId,
                 batchId,
@@ -168,6 +175,16 @@ const QuizTakePage = () => {
         }
     };
 
+    const exhausted=result?.policy?.left===0;
+    const requestExtra=async()=>{
+        setSubmitting(true);
+        try{
+            await api.post("/quizzes/"+quizData._id+"/request",{enrollmentId,message:reason.trim()});
+            setResult(prev=>({...prev,policy:{...prev.policy,pending:true}}));
+            toast.success("Request submitted");
+        }catch(err){toast.error(err.response?.data?.message||"Could not send request")}
+        finally{setSubmitting(false)}
+    };
     const handleRetry = () => {
         if (quizData) {
             const reshuffled = prepareQuizQuestions(quizData);
@@ -541,7 +558,7 @@ const QuizTakePage = () => {
                             </button>
                             <div className="flex gap-2.5 sm:gap-3 w-full sm:w-auto">
                                 <button
-                                    onClick={() => { setShowReview(false); handleRetry(); }}
+                                    disabled={exhausted} hidden={exhausted} onClick={() => { setShowReview(false); handleRetry(); }}
                                     className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 border-2 border-[#3758EE] text-[#3758EE] font-bold text-xs sm:text-sm rounded-xl hover:bg-blue-50 transition-colors whitespace-nowrap"
                                 >
                                     <RotateCcw size={15} />
@@ -611,7 +628,16 @@ const QuizTakePage = () => {
                             <span>Review Quiz Answers & Attempt</span>
                         </button>
 
-                        {!isFullScore && (
+                        {exhausted && !isFullScore && !isAdminView && !location.state?.viewStudent && (
+                            <div className="w-full mb-5 rounded-xl border border-slate-200 p-4 text-left">
+                                {result.policy.pending?<p role="status">Extra attempt requested · Pending review</p>:<>
+                                    <label className="block text-sm font-semibold">Reason for an extra attempt
+                                    <textarea maxLength={1000} className="block w-full my-3 p-3 rounded-lg border border-slate-300" value={reason} onChange={e=>setReason(e.target.value)} /></label>
+                                    <button className="rounded-lg bg-blue-600 px-4 py-2 text-white text-sm disabled:opacity-50" disabled={!reason.trim()||submitting} onClick={requestExtra}>Request extra attempt</button>
+                                </>}
+                            </div>
+                        )}
+                        {!isFullScore && !exhausted && (
                             <div className="w-full bg-[#F8F9FA] rounded-xl py-2.5 px-3 sm:py-4 sm:px-6 mb-4 sm:mb-8 md:mb-10 text-center border border-gray-100/50">
                                 <p className="text-[#64748B] text-xs sm:text-sm leading-relaxed">
                                     You can retry the quiz to improve your score.
@@ -621,7 +647,7 @@ const QuizTakePage = () => {
 
                         <div className="w-full flex flex-row gap-2.5 sm:gap-4 justify-center">
                             <button
-                                onClick={handleRetry}
+                                disabled={exhausted} hidden={exhausted} onClick={handleRetry}
                                 className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3.5 border-2 border-[#3758EE] text-[#3758EE] font-bold text-xs sm:text-sm md:text-[15px] rounded-xl hover:bg-blue-50 transition-colors whitespace-nowrap min-w-0 sm:min-w-[140px]"
                             >
                                 <RotateCcw size={16} />

@@ -9,10 +9,10 @@ import { CustomPagination } from '@/components/ui/Pagination';
 import { Search, ChevronDown, ChevronLeft, ChevronRight, MoreVertical, X, MoreHorizontal, Edit2, Trash2, Smile, Square, CheckSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import CoursesPage from '../../../../assets/images/coursespage.jpg';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { getStudentCourseStats } from '@/api/user';
 import { getComments, createComment, updateComment, deleteComment, reactToComment } from '@/api/comments';
-import { createNotification } from '@/api/notification';
+
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 
@@ -24,7 +24,8 @@ const StudentCourseDashboard = ({ profileData }) => {
     const { user } = useAuth();
     const enrolledCourses = profileData?.enrolledCourses || [];
 
-    const searchParams = new URLSearchParams(window.location.search);
+    const location = useLocation();
+    const searchParams = new URLSearchParams(location.search);
     const targetCourseId = searchParams.get("courseId");
     const targetEnrollmentId = targetCourseId ? enrolledCourses.find(c => {
         const cId = c.courseId?._id || c.courseId?.id || c.courseId || c.course?._id || c.course?.id || c.course || c.id || c._id;
@@ -33,8 +34,17 @@ const StudentCourseDashboard = ({ profileData }) => {
     const targetLectureId = searchParams.get("lectureId");
 
     // Default to the target enrollment or first course if available
-    const [selectedEnrollmentId, setSelectedEnrollmentId] = useState(targetEnrollmentId || enrolledCourses[0]?.id || "");
+    const [selectedEnrollmentId, setSelectedEnrollmentId] = useState(searchParams.get("enrollmentId") || targetEnrollmentId || enrolledCourses[0]?.id || "");
     const [selectedCourseData, setSelectedCourseData] = useState(null);
+    const [loadedEnrollmentId, setLoadedEnrollmentId] = useState("");
+    const statsRequest = useRef(0);
+    const openedChat = useRef("");
+    const commentsRequest = useRef(0);
+    const targetEnrollmentParam = searchParams.get("enrollmentId");
+    useEffect(() => {
+        const target = targetEnrollmentParam || targetEnrollmentId;
+        if (target) setSelectedEnrollmentId(target);
+    }, [targetEnrollmentParam, targetEnrollmentId]);
     const [loading, setLoading] = useState(false);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
@@ -144,26 +154,11 @@ const StudentCourseDashboard = ({ profileData }) => {
                 return;
             }
             try {
-                const res = await createComment({ lectureId, studentId: userId, content: newCommentText });
+                const res = await createComment({ lectureId, enrollmentId:selectedEnrollmentId, studentId: userId, content: newCommentText });
                 if (res?.data?.data) {
                     setLectureComments([...lectureComments, res.data.data]);
                     setNewCommentText("");
 
-                    const senderRole = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'Admin';
-
-                    createNotification({
-                        title: `New Reply from ${senderRole}`,
-                        type: "app",
-                        message: `${senderRole} replied to your comment in ${selectedLectureForComments?.title}`,
-                        link: `/course-view?id=${currentCourse?.courseId}&lectureId=${lectureId}`,
-                        sendto: userId,
-                        sendfrom: user?._id || user?.id,
-                    })
-                        .then(res => console.log("Notification created:", res))
-                        .catch(err => {
-                            console.error("Notification failed", err);
-                            toast.error(`Notification failed: ${err.message}`);
-                        });
                 } else {
                     toast.error("Failed to post comment");
                 }
@@ -175,12 +170,14 @@ const StudentCourseDashboard = ({ profileData }) => {
     };
 
     const handleViewComments = async (lecture) => {
+        const request = ++commentsRequest.current;
+        setLectureComments([]);
         setSelectedLectureForComments(lecture);
         setIsCommentsModalOpen(true);
         setLoadingComments(true);
         try {
-            const res = await getComments(lecture.id, userId);
-            if (res?.data?.data) {
+            const res = await getComments(lecture.id, userId,selectedEnrollmentId);
+            if (request === commentsRequest.current && res?.data?.data) {
                 const comments = res.data.data;
                 setLectureComments(comments);
 
@@ -197,9 +194,9 @@ const StudentCourseDashboard = ({ profileData }) => {
             }
         } catch (error) {
             console.error("Error fetching comments:", error);
-            setLectureComments([]);
+            if(request === commentsRequest.current)setLectureComments([]);
         } finally {
-            setLoadingComments(false);
+            if(request === commentsRequest.current)setLoadingComments(false);
         }
     };
 
@@ -216,40 +213,31 @@ const StudentCourseDashboard = ({ profileData }) => {
         }
     }, [enrolledCourses, selectedEnrollmentId]);
 
-    const fetchCourseStats = async () => {
+    useEffect(() => {
         if (!userId || !selectedEnrollmentId) return;
-        try {
-            setLoading(true);
-            const res = await getStudentCourseStats(userId, selectedEnrollmentId);
-            if (res?.data) {
-                setSelectedCourseData(res.data);
-            }
-        } catch (error) {
-            console.error("Error fetching course stats:", error);
-        } finally {
-            setLoading(false);
-        }
-    };
+        const request = ++statsRequest.current;
+        setLoading(true);
+        setSelectedCourseData(null);
+        setLoadedEnrollmentId("");
+        getStudentCourseStats(userId, selectedEnrollmentId).then(res => {
+            if (request !== statsRequest.current) return;
+            setSelectedCourseData(res?.data || null);
+            setLoadedEnrollmentId(selectedEnrollmentId);
+        }).catch(error => console.error("Error fetching course stats:", error))
+          .finally(() => { if(request === statsRequest.current)setLoading(false); });
+        return () => { statsRequest.current++; commentsRequest.current++; };
+    }, [userId, selectedEnrollmentId]);
 
     useEffect(() => {
-        fetchCourseStats();
-    }, [selectedEnrollmentId]);
-
-    // Handle deep linking for lecture comments
-    useEffect(() => {
-        if (targetLectureId && selectedCourseData && !isCommentsModalOpen) {
-            const rawLectures = selectedCourseData.lectures || [];
-            const lec = rawLectures.find(l => (l.id || l._id) === targetLectureId);
-            if (lec) {
-                // Remove the lectureId from URL to prevent reopening on refresh or close
-                const newUrl = new URL(window.location);
-                newUrl.searchParams.delete("lectureId");
-                window.history.replaceState({}, "", newUrl);
-
-                handleViewComments({ ...lec, type: 'Lecture', id: lec.id || lec._id });
-            }
+        const targetKey = [location.key, userId, selectedEnrollmentId, targetLectureId].join(":");
+        if (!targetLectureId || !selectedCourseData || loadedEnrollmentId !== selectedEnrollmentId ||
+            (targetEnrollmentParam && targetEnrollmentParam !== selectedEnrollmentId) || openedChat.current === targetKey) return;
+        const lecture = (selectedCourseData.lectures || []).find(l => String(l.id || l._id) === targetLectureId);
+        if (lecture) {
+            openedChat.current = targetKey;
+            handleViewComments({...lecture, type:"Lecture", id:lecture.id || lecture._id});
         }
-    }, [targetLectureId, selectedCourseData, isCommentsModalOpen]);
+    }, [location.key, userId, selectedEnrollmentId, targetLectureId, targetEnrollmentParam, selectedCourseData, loadedEnrollmentId]);
 
     const currentCourse = enrolledCourses.find(c => c.id === selectedEnrollmentId) || enrolledCourses[0] || {};
     const stats = selectedCourseData?.stats || {
@@ -547,7 +535,7 @@ const StudentCourseDashboard = ({ profileData }) => {
 
             {isCommentsModalOpen && (
                 <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-                    <div className="bg-white w-full max-w-2xl rounded-[24px] shadow-2xl flex flex-col max-h-[80vh] overflow-hidden animate-in fade-in zoom-in duration-200">
+                    <div role="dialog" aria-modal="true" aria-label="Lecture Comments" className="bg-white w-full max-w-2xl rounded-[24px] shadow-2xl flex flex-col max-h-[80vh] overflow-hidden animate-in fade-in zoom-in duration-200">
                         <div className="flex justify-between items-center p-6 border-b border-gray-100">
                             {isSelectionMode ? (
                                 <div className="flex items-center gap-3 w-full bg-blue-50/50 p-2 rounded-xl border border-blue-100">
@@ -581,7 +569,7 @@ const StudentCourseDashboard = ({ profileData }) => {
                                         >
                                             Select
                                         </button>
-                                        <button onClick={() => setIsCommentsModalOpen(false)} className="text-gray-400 hover:text-gray-600 bg-gray-50 hover:bg-gray-100 p-2 rounded-full transition-colors">
+                                        <button aria-label="Close chat" onClick={() => setIsCommentsModalOpen(false)} className="text-gray-400 hover:text-gray-600 bg-gray-50 hover:bg-gray-100 p-2 rounded-full transition-colors">
                                             <X size={20} />
                                         </button>
                                     </div>

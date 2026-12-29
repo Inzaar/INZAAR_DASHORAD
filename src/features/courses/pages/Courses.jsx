@@ -97,7 +97,7 @@ const Courses = () => {
     useEffect(() => {
         const fetchCourses = async () => {
             try {
-                const res = await getAllCourses({ status: 'published' });
+                const res = await getAllCourses({ status: 'published', courseId: courseIdParam });
                 if (res.data?.success) {
                     setCourses(res.data.data);
                 }
@@ -108,7 +108,7 @@ const Courses = () => {
             }
         };
         fetchCourses();
-    }, []);
+    }, [courseIdParam]);
 
     // Handle deep linking/scrolling
     useEffect(() => {

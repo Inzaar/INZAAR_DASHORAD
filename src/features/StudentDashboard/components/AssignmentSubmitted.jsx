@@ -22,7 +22,7 @@ const AssignmentSubmitted = () => {
         Boolean(assignment?.extensionRequest?.hasRequested && assignment?.extensionRequest?.status === 'pending')
     );
 
-    const maxAttempts = (() => {
+    const baseAttempts = (() => {
         if (!assignment?.attempts && !assignment?.maxAttempts) return 3;
         const raw = String(assignment.maxAttempts || assignment.attempts).trim();
         if (raw.toLowerCase() === 'unlimited') return Infinity;
@@ -30,6 +30,7 @@ const AssignmentSubmitted = () => {
         return isNaN(parsed) || parsed <= 0 ? 3 : parsed;
     })();
 
+    const maxAttempts = baseAttempts + Number(assignment?.extraAttempts || 0);
     const attemptCount = typeof assignment?.attemptCount === 'number' && assignment.attemptCount > 0
         ? assignment.attemptCount
         : 1;
@@ -79,7 +80,7 @@ const AssignmentSubmitted = () => {
         }
     };
 
-    const handleResubmit = () => navigate('/assignment', { state: { assignment, returnUrl } });
+    const handleResubmit = () => navigate('/assignment', { state: { assignment, returnUrl, enrollmentId } });
 
     return (
         <div className="min-h-screen w-full flex flex-col bg-[#F8F9FA] overflow-x-hidden">

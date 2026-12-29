@@ -1,3 +1,4 @@
+import InboxTools from '@/components/shared/notification/InboxTools';
 import Navbar from '@/components/layouts/NavBar';
 import Sidebar from '@/components/layouts/SideBar';
 import React from 'react';
@@ -209,6 +210,7 @@ const AdminNotification = () => {
                             </p>
                         </div>
 
+                        <InboxTools />
                         <div className="flex flex-col">
                             {loading ? (
                                 <NotificationSkeleton />
@@ -226,6 +228,7 @@ const AdminNotification = () => {
                                                         <Notification
                                                             key={notification.id}
                                                             isUnread={notification.isUnread}
+                                                            title={notification.title}
                                                             message={notification.message}
                                                             time={notification.time}
                                                             onClick={() => handleNotificationClick(notification)}
@@ -244,6 +247,7 @@ const AdminNotification = () => {
                                                         <Notification
                                                             key={notification.id}
                                                             isUnread={notification.isUnread}
+                                                            title={notification.title}
                                                             message={notification.message}
                                                             time={notification.time}
                                                             onClick={() => handleNotificationClick(notification)}
@@ -262,6 +266,7 @@ const AdminNotification = () => {
                                                         <Notification
                                                             key={notification.id}
                                                             isUnread={notification.isUnread}
+                                                            title={notification.title}
                                                             message={notification.message}
                                                             time={notification.time}
                                                             onClick={() => handleNotificationClick(notification)}

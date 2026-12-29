@@ -17,7 +17,7 @@ const AssignmentSubmission = () => {
     const navigate = useNavigate();
     const { t } = useTranslation();
 
-    const maxAttempts = (() => {
+    const baseAttempts = (() => {
         if (!assignment?.attempts && !assignment?.maxAttempts) return 3;
         const raw = String(assignment.maxAttempts || assignment.attempts).trim();
         if (raw.toLowerCase() === 'unlimited') return Infinity;
@@ -25,6 +25,7 @@ const AssignmentSubmission = () => {
         return isNaN(parsed) || parsed <= 0 ? 3 : parsed;
     })();
 
+    const maxAttempts = baseAttempts + Number(assignment?.extraAttempts || 0);
     const attemptCount = typeof assignment?.attemptCount === 'number' && assignment.attemptCount > 0
         ? assignment.attemptCount
         : (assignment?.isCompleted || assignment?.status === 'Submitted' || assignment?.status === 'Completed' ? 1 : 0);
@@ -196,12 +197,12 @@ const AssignmentSubmission = () => {
             if (targetCourseId && targetAssignmentId) {
                 try {
                     const res = await submitAssignmentProgress(targetCourseId, targetAssignmentId, cloudinaryUrl, selectedFile.name, { signal }, enrollmentId);
-                    if (res?.data?.data?.attemptCount) {
-                        responseAttempts = res.data.data.attemptCount;
+                    if (res?.attemptCount) {
+                        responseAttempts = res.attemptCount;
                     }
                 } catch (progressErr) {
                     if (progressErr.name === 'CanceledError' || progressErr.code === 'ERR_CANCELED') throw progressErr;
-                    console.error("Failed to update assignment progress in backend:", progressErr);
+                    throw progressErr;
                 }
             }
 
@@ -219,7 +220,7 @@ const AssignmentSubmission = () => {
                 status: 'Submitted',
                 isCompleted: true,
                 attemptCount: newAttemptCount,
-                maxAttempts: maxAttempts === Infinity ? 'Unlimited' : maxAttempts,
+                maxAttempts: baseAttempts === Infinity ? "Unlimited" : baseAttempts,
                 isAttemptsExhausted: newIsAttemptsExhausted
             };
 
