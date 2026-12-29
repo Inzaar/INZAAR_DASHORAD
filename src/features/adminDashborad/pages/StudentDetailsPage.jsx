@@ -10,6 +10,7 @@ import GradiantButton from "@/components/ui/buttons/GradiantButton";
 import deactivate from "@/assets/images/deactivate.png";
 import ModeratorProfileComponent from "../components/moderator/ModeratorProfileComponent";
 import StudentPerformance from "../components/student/StudentPerformance";
+import WithdrawalHistory from "../components/student/WithdrawalHistory";
 import StudentCourseDashboard from "../components/student/StudentCourseDashboard";
 import StudentCertificates from "../components/student/StudentCertificates";
 import StudentSubmissions from "../components/student/StudentSubmissions";
@@ -32,6 +33,9 @@ const StudentDetailsPage = () => {
         return 'Profile';
     });
     const { user } = useAuth();
+    useEffect(() => {
+        setActiveTab(tabParam && ['Profile','Performance','Courses','Certificates','Submissions'].includes(tabParam) ? tabParam : 'Profile');
+    }, [id, tabParam]);
     const [open, setOpen] = useState(false);
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
     const [isIncompleteCourseModalOpen, setIsIncompleteCourseModalOpen] = useState(false);
@@ -66,6 +70,7 @@ const StudentDetailsPage = () => {
         const fetchProfileData = async () => {
             try {
                 setLoading(true);
+                setProfileData(null);
                 const res = await getUserProfileById(id);
                 if (res?.data) {
                     setProfileData(res.data);
@@ -375,7 +380,11 @@ const StudentDetailsPage = () => {
                                 ) : activeTab === "Performance" ? (
                                     <StudentPerformance profileData={profileData} />
                                 ) : activeTab === "Courses" ? (
-                                    <StudentCourseDashboard profileData={profileData} />
+                                    <>
+                                      <WithdrawalHistory courses={profileData?.withdrawnCourses} />
+                                      {(profileData?.enrolledCourses?.length > 0 || !profileData?.withdrawnCourses?.length) &&
+                                        <StudentCourseDashboard key={id} profileData={profileData} />}
+                                    </>
                                 ) : activeTab === "Certificates" ? (
                                     <StudentCertificates profileData={profileData} />
                                 ) : activeTab === "Submissions" ? (

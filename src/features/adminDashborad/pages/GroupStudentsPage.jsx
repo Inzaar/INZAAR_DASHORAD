@@ -32,7 +32,7 @@ const GroupStudentsPage = () => {
     const [statusFilter, setStatusFilter] = useState('All');
 
     const [limitData, setLimitData] = useState(null);
-    const [modalData, setModalData] = useState({ isOpen: false, initialTab: 'assign' });
+    const [modalData, setModalData] = useState({ isOpen: user?.role==='admin' && queryParams.get('assign')==='1', initialTab: 'assign' });
 
     const filteredStudents = (students || []).filter(student => {
         let match = true;

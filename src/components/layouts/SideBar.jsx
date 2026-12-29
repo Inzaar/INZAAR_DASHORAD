@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNotification } from '@/context/NotificationContext';
 import { logout as apiLogout } from '@/api/auth';
 import LogoutModal from '@/components/shared/LogoutModal';
+import {NOTIFICATIONS_PATH} from '@/lib/notificationNavigation';
 
 function Sidebar({ className, onClose }) {
   const navigate = useNavigate();
@@ -56,11 +57,11 @@ function Sidebar({ className, onClose }) {
   };
 
   // Define menu items based on role
-  const adminItems = ['Dashboard', 'Calendar', 'Notification', 'Moderators', 'Instructors', 'Management', 'Batches', 'Student Profiles', 'Volunteers', 'Courses Management', 'Reports & Logs'];
+  const adminItems = ['Dashboard', 'Calendar', 'Notifications', 'Moderators', 'Instructors', 'Management', 'Batches', 'Student Profiles', 'Volunteers', 'Courses Management', 'Reports & Logs'];
   const studentItems = ['Dashboard', 'My Courses', 'Certificates', 'Profile', 'Notifications', 'Help Center'];
 
   // Determine which items to show based on the active path/context, not strictly user role
-  const isAdminRoute = location.pathname.startsWith('/admin') ||
+  const isAdminRoute = (location.pathname === NOTIFICATIONS_PATH && ['admin','moderator','management'].includes(user?.role)) || location.pathname.startsWith('/admin') ||
     location.pathname.startsWith('/reports') ||
     location.pathname.startsWith('/moderator-reports') ||
     location.pathname.startsWith('/course-reports') ||
@@ -83,7 +84,7 @@ function Sidebar({ className, onClose }) {
 
   // Customization for moderators
   if (user?.role === 'moderator') {
-    menuItems = ['Dashboard', 'Certificates', 'Notifications', 'Help Center'];
+    menuItems = ['Dashboard', 'Certificates', 'Help Center'];
   }
 
   // Customization for management
@@ -96,7 +97,8 @@ function Sidebar({ className, onClose }) {
   // Display moderator/management features seamlessly
   if (user?.role === 'moderator' || user?.role === 'management') {
     if (user?.assignedFeatures?.length > 0) {
-      moderatorFeatures = user.assignedFeatures.filter(feature => !studentItems.includes(feature) && feature !== 'Reports & Logs');
+      moderatorFeatures = user.assignedFeatures.filter(feature => !studentItems.includes(feature) && !['Reports & Logs','Notification','Notifications'].includes(feature));
+      if(user.role==='management' && user.assignedFeatures.some(f=>['Notification','Notifications'].includes(f)))moderatorFeatures.push('Notifications');
 
       moderatorFeatures.sort((a, b) => {
         if (a === 'Student Profiles') return -1;
@@ -110,6 +112,7 @@ function Sidebar({ className, onClose }) {
     }
 
     if (user?.role === 'moderator') {
+      moderatorFeatures.push('Notifications');
       const spIndex = moderatorFeatures.indexOf('Student Profiles');
       if (spIndex !== -1) {
         moderatorFeatures.splice(spIndex + 1, 0, 'My Batches');
@@ -134,7 +137,7 @@ function Sidebar({ className, onClose }) {
     // Admin Paths
     '/admin-dashboard': 'Dashboard',
     '/admin-calendar': 'Calendar',
-    '/admin-notifications': 'Notification',
+    '/admin-notifications': 'Notifications',
     '/admin-moderators': 'All Moderators',
     '/admin-moderators/all': 'All Moderators',
     '/admin-moderators/male': 'Male Moderators',
@@ -237,6 +240,11 @@ function Sidebar({ className, onClose }) {
   };
 
   const handleItemClick = (itemName) => {
+    if(['Notification','Notifications'].includes(itemName)){
+      navigate(NOTIFICATIONS_PATH);
+      if(onClose)onClose();
+      return;
+    }
     if (itemName === 'Reports & Logs') {
       setIsReportsExpanded(!isReportsExpanded);
       return;
@@ -262,8 +270,7 @@ function Sidebar({ className, onClose }) {
 
     if (itemName === 'Instructors') {
       navigate('/admin-instructors');
-      setActiveItem('Instructors');
-      if (window.innerWidth < 1024) setIsOpen(false);
+      if (onClose) onClose();
       return;
     }
 
@@ -275,7 +282,6 @@ function Sidebar({ className, onClose }) {
 
     if (itemName === 'Volunteers') {
       navigate('/admin-volunteers');
-      setActiveItem('Volunteers');
       if (onClose) onClose();
       return;
     }
@@ -681,7 +687,8 @@ function Sidebar({ className, onClose }) {
       <Sideabrbbutton
         key={item}
         isActive={activeItem === item}
-        onClick={() => handleItemClick(item)}
+        to={item === 'Notifications' ? NOTIFICATIONS_PATH : undefined}
+        onClick={() => item === 'Notifications' ? onClose?.() : handleItemClick(item)}
       >
         <div className="flex items-center justify-between w-full">
           <span>{t(tKey(item), item)}</span>

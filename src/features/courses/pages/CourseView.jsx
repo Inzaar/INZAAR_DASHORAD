@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
+import api from "@/api/axiosInstance";
 import Navbar from "@/components/layouts/NavBar";
 import StatusTable from "@/components/ui/statusTable/StatusTable";
 import Analytics from "@/features/StudentDashboard/components/Analytics";
@@ -129,6 +130,7 @@ const getAudioSrc = (url) => {
 };
 
 const CourseView = () => {
+    const location = useLocation();
     const navigate = useNavigate();
     const { user } = useAuth();
     const { t } = useTranslation();
@@ -277,6 +279,7 @@ const CourseView = () => {
     const [justAddedNoteId, setJustAddedNoteId] = useState(null);
 
     const [lectureComments, setLectureComments] = useState([]);
+    const commentFocusKey = useRef("");
     const [newCommentText, setNewCommentText] = useState("");
     const [editingCommentId, setEditingCommentId] = useState(null);
     const [editingCommentText, setEditingCommentText] = useState("");
@@ -375,11 +378,14 @@ const CourseView = () => {
     };
 
     useEffect(() => {
+        let cancelled=false;
+        setLectureComments([]);
         const fetchLectureComments = async () => {
             const lectureId = currentLecture?.id || currentLecture?._id;
             if (!lectureId) return;
             try {
-                const res = await getComments(lectureId);
+                const res = await getComments(lectureId,undefined,enrollmentId || courseData?.enrollmentId);
+                if(cancelled)return;
                 const comments = res.data.data;
                 setLectureComments(comments);
 
@@ -398,9 +404,12 @@ const CourseView = () => {
             }
         };
         fetchLectureComments();
-    }, [currentLecture?.id || currentLecture?._id]);
+        return ()=>{cancelled=true;};
+    }, [currentLecture?.id || currentLecture?._id, new URLSearchParams(location.search).get("enrollmentId")]);
 
     useEffect(() => {
+        const requested=new URLSearchParams(window.location.search).get("commentId");
+        if(requested && lectureComments.some(c=>c._id===requested))return;
         if (initialLoadRef.current && lectureComments.length > 0) {
             initialLoadRef.current = false;
             prevCommentsLengthRef.current = lectureComments.length;
@@ -441,25 +450,11 @@ const CourseView = () => {
                 return;
             }
             try {
-                const res = await createComment({ lectureId, content: newCommentText });
+                const res = await createComment({ lectureId, enrollmentId: enrollmentId || courseData?.enrollmentId, content: newCommentText });
                 if (res?.data?.data) {
                     setLectureComments([...lectureComments, res.data.data]);
                     setNewCommentText("");
 
-                    const userId = user?._id || user?.id;
-                    const isFromAdmin = location.pathname.startsWith('/admin');
-                    const cid = new URLSearchParams(window.location.search).get("id") || courseData?.courseId || courseData?._id || courseData?.id;
-
-                    if (userId && !isFromAdmin) {
-                        createNotification({
-                            title: `New Comment in ${courseData?.title || 'Course'}`,
-                            type: "app",
-                            message: `${user?.firstname || 'A student'} added a new comment in ${currentLecture?.title}`,
-                            link: `/admin/student-details/${userId}?courseId=${cid}&lectureId=${lectureId}`,
-                            sendto: "all_admins_moderators",
-                            sendfrom: userId,
-                        }).catch(err => console.error("Notification failed", err));
-                    }
                 } else {
                     toast.error("Failed to post comment - empty response");
                 }
@@ -495,6 +490,17 @@ const CourseView = () => {
     const [isAudioUploading, setIsAudioUploading] = useState(false);
     const [isPdfUploading, setIsPdfUploading] = useState(false);
     const [isAdminMenuOpen, setIsAdminMenuOpen] = useState(false);
+    const [leaving,setLeaving]=useState(false);
+    const [confirmLeave,setConfirmLeave]=useState(false);
+    const leaveCourse=async()=>{
+        setLeaving(true);
+        try{
+            await api.delete("/enrollments/"+courseData.enrollmentId);
+            navigate("/enrolled-courses",{replace:true});
+            toast.success("You left the course");
+        }catch(e){toast.error(e.response?.data?.message || "Could not leave this course")}
+        finally{setLeaving(false);setConfirmLeave(false)}
+    };
     const [isCourseActionsMenuOpen, setIsCourseActionsMenuOpen] = useState(false);
     const [newAudioLink, setNewAudioLink] = useState("");
     const [newAudioTitle, setNewAudioTitle] = useState("");
@@ -530,12 +536,27 @@ const CourseView = () => {
     const audioRef = useRef(null);
     const resourceAudioRef = useRef(null);
 
-    const location = useLocation();
     const isAdminView = location.pathname.startsWith('/admin');
     const searchParams = new URLSearchParams(location.search || window.location.search);
     const courseId = searchParams.get("id");
     const enrollmentId = searchParams.get("enrollmentId");
     const targetLectureId = searchParams.get("lectureId");
+    const targetCommentId = searchParams.get("commentId");
+    useEffect(()=>{
+        const key=[location.key,courseId,enrollmentId,targetLectureId,targetCommentId].join(":");
+        if(!targetCommentId || commentFocusKey.current===key ||
+           !lectureComments.some(c=>c._id===targetCommentId) ||
+           (targetLectureId && String(currentLecture?.id||currentLecture?._id)!==targetLectureId))return;
+        const frame=requestAnimationFrame(()=>{
+            const element=document.getElementById("comment-"+targetCommentId);
+            if(element){
+                element.scrollIntoView({block:"center"});
+                element.focus({preventScroll:true});
+                commentFocusKey.current=key;
+            }
+        });
+        return ()=>cancelAnimationFrame(frame);
+    },[location.key,courseId,enrollmentId,targetLectureId,targetCommentId,lectureComments,currentLecture?.id,currentLecture?._id]);
     const userId = searchParams.get("userId");
     const isQuizView = currentLecture?.type === 'Quiz';
     const isNonVideoView = currentLecture?.type === 'Quiz' || currentLecture?.type === 'Assignment';
@@ -1084,16 +1105,11 @@ const CourseView = () => {
         setExpandedSections(prev => ({ ...prev, [id]: !prev[id] }));
     };
 
-    const certPercent = (typeof courseData?.certificateCriteria === 'number') ? courseData.certificateCriteria : 90;
-    const unlockPercent = (typeof courseData?.unlockCriteria === 'number') ? courseData.unlockCriteria : 90;
+    const unlockPercent = (typeof courseData?.unlockCriteria === 'number') ? courseData.unlockCriteria : 70;
 
     const allVideoLecturesWatched = lectures.length > 0 && lectures.every(l => l.isCompleted);
 
-    const isCourseCompleted = Boolean(
-        courseData?.isCompleted ||
-        (courseData?.progress !== undefined && Number(courseData.progress) >= certPercent)
-    );
-
+    const isCourseCompleted = Boolean(courseData?.isCompleted);
     const allLecturesCompleted = Boolean(isCourseCompleted);
     const certificateUrl = certData?.certUrl || courseData?.certificateUrl;
 
@@ -1200,7 +1216,7 @@ const CourseView = () => {
             attempts: assignment.maxAttempts || '3',
             maxAttempts: assignment.maxAttempts || '3',
             attemptCount: typeof assignment.attemptCount === 'number' ? assignment.attemptCount : (assignment.isCompleted ? 1 : 0),
-            isAttemptsExhausted: Boolean(assignment.isAttemptsExhausted || (assignment.isCompleted && parseInt(assignment.maxAttempts || '3', 10) <= (assignment.attemptCount || 1))),
+            isAttemptsExhausted: Boolean(assignment.isAttemptsExhausted ?? (assignment.isCompleted && parseInt(assignment.maxAttempts || "3", 10)+(assignment.extraAttempts||0) <= (assignment.attemptCount || 1))),
             maxFileSizeMB: parseInt(assignment.maxFileSize) || 25,
             pdfUrl: assignment.referenceFileUrl ? [assignment.referenceFileUrl] : (assignment.pdfUrl || []),
             isCompleted: assignment.isCompleted || false,
@@ -1244,6 +1260,24 @@ const CourseView = () => {
         });
     };
 
+    const openedFocus = React.useRef("");
+    useEffect(()=>{
+        const params=new URLSearchParams(location.search);
+        const focus=params.get("focus");
+        if(!focus || loading || !courseData || !currentLecture || openedFocus.current===location.key)return;
+        if(targetLectureId && String(currentLecture._id||currentLecture.id)!==targetLectureId)return;
+        openedFocus.current=location.key;
+        if(focus==="assignment"||focus==="feedback"){
+            const item=currentLecture.assignments?.find(a=>[a._id,a.id,a.assignmentId].includes(params.get("assignmentId")));
+            if(item){
+                params.delete("focus");params.delete("assignmentId");
+                window.history.replaceState(window.history.state,"",window.location.pathname+"?"+params);
+                handleOpenSpecificAssignment(currentLecture,item);
+            }
+        }else if(focus!=="comments" || !params.has("commentId")){
+            requestAnimationFrame(()=>document.getElementById("notice-"+focus)?.scrollIntoView({block:"center"}));
+        }
+    },[location.key,location.search,courseData,currentLecture,loading,targetLectureId]);
     const handleOpenAssignment = (lecture) => {
         if (isAdminView) {
             if (userId) {
@@ -1332,7 +1366,7 @@ const CourseView = () => {
                     const cleanSearch = cleanParams.toString() ? '?' + cleanParams.toString() : '';
                     const currentPath = window.location.pathname.replace(/^\/app/, '') || '/course-view';
                     const returnPath = encodeURIComponent(currentPath + cleanSearch);
-                    const targetQuizId = quizObj.quizId || quizObj._id || quizObj.id;
+                    const targetQuizId = [quizObj.quizId, quizObj._id, quizObj.id].find(id => /^[a-f0-9]{24}$/i.test(id)) || encodeURIComponent(quizObj.quizId || quizObj.id);
                     navigate(`/quiz-take/${targetQuizId}?courseId=${courseId}&returnPath=${returnPath}&admin=true&viewStudent=true`, {
                         state: {
                             result: {
@@ -1369,7 +1403,7 @@ const CourseView = () => {
         const returnPath = encodeURIComponent(`${currentPath}?${searchParamsObj.toString()}`);
         searchParamsObj.set('returnPath', returnPath);
 
-        const targetQuizId = quizObj.quizId || quizObj._id || quizObj.id;
+        const targetQuizId = [quizObj.quizId, quizObj._id, quizObj.id].find(id => /^[a-f0-9]{24}$/i.test(id)) || encodeURIComponent(quizObj.quizId || quizObj.id);
         navigate(`/quiz-take/${targetQuizId}?${searchParamsObj.toString()}`);
     };
 
@@ -1620,7 +1654,7 @@ const CourseView = () => {
                             }).then(async (data) => {
                                 maxWatchedMapRef.current[lectureId] = Math.max(maxWatchedMapRef.current[lectureId] || 0, finalPercent);
 
-                                const unlockPercent = (typeof courseData?.unlockCriteria === 'number') ? courseData.unlockCriteria : 90;
+                                const unlockPercent = (typeof courseData?.unlockCriteria === 'number') ? courseData.unlockCriteria : 70;
 
                                 setCurrentLecture(prev => {
                                     if (!prev) return prev;
@@ -1663,6 +1697,7 @@ const CourseView = () => {
                                             ...prev,
                                             timeSpentLastWeek: data?.timeSpentLastWeek || formattedTime,
                                             totalTimeSpent: data?.totalTimeSpent || newTotal,
+                                            isCompleted: data?.courseCompleted ?? prev.isCompleted,
                                             progress: data?.progress !== undefined ? data.progress : prev.progress,
                                             overallPerformance: {
                                                 ...prev.overallPerformance,
@@ -1700,6 +1735,7 @@ const CourseView = () => {
                                             ...prev,
                                             timeSpentLastWeek: data?.timeSpentLastWeek || formattedTime,
                                             totalTimeSpent: data?.totalTimeSpent || newTotal,
+                                            isCompleted: data?.courseCompleted ?? prev.isCompleted,
                                             progress: data?.progress !== undefined ? data.progress : prev.progress,
                                             overallPerformance: {
                                                 ...prev.overallPerformance,
@@ -2122,6 +2158,12 @@ const CourseView = () => {
                                     )}
                                 </div>
 
+                                {!isAdminView && !userId && courseData?.enrollmentId && !courseData?.workCompleted && !isCourseCompleted && <>
+                                    <button onClick={()=>setConfirmLeave(true)} className="text-xs text-slate-600 underline hover:text-red-700">Leave course</button>
+                                    <ConfirmDialog isOpen={confirmLeave} onClose={()=>setConfirmLeave(false)} onConfirm={leaveCourse}
+                                        loading={leaving} title="Leave this course?" confirmText="Leave course"
+                                        message={"You will lose access to "+courseData.title+" in this batch. Your moderator and admin will be notified."}/>
+                                </>}
                                 {/* Desktop Buttons */}
                                 {canEdit && (
                                     <div className="hidden md:flex items-center gap-2 xl:gap-3">
@@ -2361,6 +2403,11 @@ const CourseView = () => {
                                 )}
                             </div>
 
+                            <div id="notice-progress" />
+                            {searchParams.get("focus")==="scores" && <section id="notice-scores" className="rounded-xl border border-slate-200 bg-white p-5 mb-4">
+                                <h2 className="font-semibold">Quiz scores · {courseData?.quizScore}</h2>
+                                {courseData?.lectureList?.flatMap(l=>(l.quizzes||[]).map(q=><button key={q._id} className="block text-sm text-blue-700 py-2" onClick={()=>navigate("/quiz-take/"+q._id+"?courseId="+courseId+"&enrollmentId="+courseData.enrollmentId)}>{q.title} · {q.bestScore==null?"—":Math.round(q.bestScore)+"%"}</button>))}
+                            </section>}
                             {!hideSidebarAndCards && (
                                 <Analytics
                                     userCourses={userCourses}
@@ -3214,7 +3261,7 @@ const CourseView = () => {
                                     </div>
 
                                     {/* Comments Section */}
-                                    <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-left w-full lg:w-1/2 flex flex-col relative">
+                                    <div id="notice-comments" className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-left w-full lg:w-1/2 flex flex-col relative">
                                         <div className="flex items-center justify-between mb-4 pt-2 pb-2">
                                             {isSelectionMode ? (
                                                 <div className="flex items-center gap-3 w-full bg-blue-50/50 p-2 rounded-xl border border-blue-100">
@@ -3295,6 +3342,10 @@ const CourseView = () => {
                                                                     </div>
                                                                 )}
                                                                 <div
+                                                                    id={"comment-"+comment._id}
+                                                                    tabIndex={targetCommentId===comment._id?-1:undefined}
+                                                                    data-notification-reply={targetCommentId===comment._id?"true":undefined}
+                                                                    aria-label={targetCommentId===comment._id?"Reply opened from notification":undefined}
                                                                     onClick={() => {
                                                                         if (isSelectionMode) {
                                                                             handleToggleCommentSelection(comment._id);
@@ -3303,7 +3354,8 @@ const CourseView = () => {
                                                                     className={cn(
                                                                         "relative flex items-center gap-3 w-full group hover:z-[100] transition-all",
                                                                         !isMe ? "justify-start" : "justify-end",
-                                                                        isSelectionMode && "cursor-pointer"
+                                                                        isSelectionMode && "cursor-pointer",
+                                                                        targetCommentId===comment._id && "ring-2 ring-blue-500 rounded-lg bg-blue-50"
                                                                     )}
                                                                 >
                                                                     {isSelectionMode && !isMe && (

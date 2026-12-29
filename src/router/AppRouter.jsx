@@ -12,7 +12,7 @@ import AssignmentSubmission from "@/features/StudentDashboard/components/Assignm
 import AssignmentSubmitted from "@/features/StudentDashboard/components/AssignmentSubmitted";
 import Certificates from "@/features/StudentDashboard/pages/Certificates";
 import HelpCenter from "@/features/StudentDashboard/pages/HelpCenter";
-import NotificationPage from "@/features/StudentDashboard/pages/NotificationPage";
+import NotificationInbox from "@/components/shared/notification/NotificationInbox";
 import AdminRoute from "@/components/auth/AdminRoute";
 import StudentRoute from "@/components/auth/StudentRoute";
 import PublicRoute from "@/components/auth/PublicRoute";
@@ -20,7 +20,6 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import ProfilePage from "@/features/StudentDashboard/pages/ProfilePage";
 import AdminDashboard from "@/features/adminDashborad/pages/AdminDashboard";
 import AdminCalendar from "@/features/adminDashborad/pages/AdminCalendar";
-import AdminNotification from "@/features/adminDashborad/pages/AdminNotification";
 import AddCoursePage from "@/features/adminDashborad/pages/AddCoursePage";
 import ModeratorsPage from "@/features/adminDashborad/pages/ModeratorsPage";
 import InstructorsPage from "@/features/adminDashborad/pages/InstructorsPage";
@@ -76,7 +75,6 @@ const routes = createRoutesFromElements(
             <Route path="/admin" element={<Navigate to="/admin-dashboard" replace />} />
             <Route path="/admin-dashboard" element={<AdminDashboard />} />
             <Route path="/admin-calendar" element={<AdminCalendar />} />
-            <Route path="/admin-notifications" element={<AdminNotification />} />
             <Route path="/admin-add-course" element={<AddCoursePage />} />
             <Route path="/admin-moderators" element={<ModeratorsPage genderFilter="All" />} />
             <Route path="/admin-moderators/all" element={<ModeratorsPage genderFilter="All" />} />
@@ -126,12 +124,13 @@ const routes = createRoutesFromElements(
             <Route path="/course-view" element={<CourseView />} />
             <Route path="/course-play" element={<CourseView />} />
             <Route path="/certificates" element={<Certificates />} />
-            <Route path="/notifications" element={<NotificationPage />} />
             <Route path="/courses" element={<Courses />} />
             <Route path="/help-center" element={<HelpCenter />} />
             <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route element={<ProtectedRoute />}>
+            <Route path="/notifications" element={<NotificationInbox />} />
+            <Route path="/admin-notifications" element={<Navigate to="/notifications" replace />} />
             <Route path="/quiz-take/:id" element={<QuizTakePage />} />
             <Route path="/assignment" element={<AssignmentSubmission />} />
             <Route path="/assignment-submitted" element={<AssignmentSubmitted />} />

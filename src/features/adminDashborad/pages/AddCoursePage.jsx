@@ -1002,7 +1002,7 @@ const AddCoursePage = () => {
                 batchStrength: Number(courseForm.batchStrength) || 0,
                 totalLectures: Number(courseForm.totalLectures) || 0,
                 certificateCriteria: courseForm.certificateCriteria !== '' ? Number(courseForm.certificateCriteria) : 90,
-                unlockCriteria: courseForm.unlockCriteria !== '' ? Number(courseForm.unlockCriteria) : 90,
+                unlockCriteria: courseForm.unlockCriteria !== '' ? Number(courseForm.unlockCriteria) : 70,
                 duration: courseForm.duration || '',
                 totalTime: courseForm.totalTime || '',
                 releaseDate: courseForm.releaseDate || new Date().toISOString(),
@@ -1045,7 +1045,7 @@ const AddCoursePage = () => {
                 batchStrength: Number(courseForm.batchStrength) || 0,
                 totalLectures: Number(courseForm.totalLectures) || 0,
                 certificateCriteria: courseForm.certificateCriteria !== '' ? Number(courseForm.certificateCriteria) : 90,
-                unlockCriteria: courseForm.unlockCriteria !== '' ? Number(courseForm.unlockCriteria) : 90,
+                unlockCriteria: courseForm.unlockCriteria !== '' ? Number(courseForm.unlockCriteria) : 70,
                 duration: courseForm.duration || '',
                 totalTime: courseForm.totalTime || '',
                 releaseDate: courseForm.releaseDate || new Date().toISOString(),
@@ -1089,7 +1089,7 @@ const AddCoursePage = () => {
                 batchStrength: Number(courseForm.batchStrength) || 0,
                 totalLectures: Number(courseForm.totalLectures) || courseItems.length,
                 certificateCriteria: courseForm.certificateCriteria !== '' ? Number(courseForm.certificateCriteria) : 90,
-                unlockCriteria: courseForm.unlockCriteria !== '' ? Number(courseForm.unlockCriteria) : 90,
+                unlockCriteria: courseForm.unlockCriteria !== '' ? Number(courseForm.unlockCriteria) : 70,
                 duration: courseForm.duration,
                 totalTime: courseForm.totalTime || '',
                 releaseDate: courseForm.releaseDate || new Date().toISOString(),
@@ -1441,7 +1441,7 @@ const AddCoursePage = () => {
                                                                 </select>
                                                                 <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
                                                             </div>
-                                                            <p className="mt-2 text-[11px] text-gray-400 font-medium">60% of this course must be viewed.</p>
+                                                            <p className="mt-2 text-[11px] text-gray-400 font-medium">Watch {courseForm.unlockCriteria || 70}% of each video to meet the viewing requirement.</p>
                                                         </div>
 
                                                         {/* Total Time of the Course */}
@@ -1658,7 +1658,7 @@ const AddCoursePage = () => {
                                                                 { label: 'Total Lectures', value: courseForm.totalLectures || courseItems.length || '—' },
                                                                 { label: 'Total Time of the Course', value: courseForm.totalTime || '—' },
                                                                 { label: 'Course Duration', value: courseForm.duration || '—' },
-                                                                { label: 'Unlock Next Lecture (%)', value: courseForm.unlockCriteria !== '' ? `${courseForm.unlockCriteria}%` : '90% (Default)' },
+                                                                { label: 'Unlock Next Lecture (%)', value: courseForm.unlockCriteria !== '' ? `${courseForm.unlockCriteria}%` : '70% (Default)' },
                                                                 { label: 'Certificate Eligibility (%)', value: courseForm.certificateCriteria !== '' ? `${courseForm.certificateCriteria}%` : '90% (Default)' },
                                                                 { label: 'Certificate File', value: courseForm.certificateFile || '—' },
                                                             ].map((field, idx) => (

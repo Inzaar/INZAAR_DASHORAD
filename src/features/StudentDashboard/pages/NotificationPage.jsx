@@ -1,3 +1,4 @@
+import InboxTools from '@/components/shared/notification/InboxTools';
 import Navbar from '@/components/layouts/NavBar';
 import Sidebar from '@/components/layouts/SideBar';
 import React from 'react';
@@ -191,6 +192,7 @@ const NotificationPage = () => {
                             </p>
                         </div>
 
+                        <InboxTools />
                         <div className="flex flex-col">
                             {loading ? (
                                 <NotificationSkeleton />
