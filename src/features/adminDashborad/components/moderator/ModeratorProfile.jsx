@@ -16,8 +16,8 @@ function ModeratorProfile({ profileData, type = 'moderator', pendingProfileImage
   const [isSaving, setIsSaving] = useState(false);
   const [phone, setPhone] = useState(user.phone || '');
   const [educationQualification, setEducationQualification] = useState(user.educationQualification || '');
-  const [cnicFrontPreview, setCnicFrontPreview] = useState(user.cnicFrontImage || null);
-  const [cnicBackPreview, setCnicBackPreview] = useState(user.cnicBackImage || null);
+  const [, setCnicFrontPreview] = useState(user.cnicFrontImage || null);
+  const [, setCnicBackPreview] = useState(user.cnicBackImage || null);
 
   useEffect(() => {
     setPhone(user.phone || '');
@@ -26,7 +26,6 @@ function ModeratorProfile({ profileData, type = 'moderator', pendingProfileImage
   useEffect(() => {
     setEducationQualification(user.educationQualification || '');
   }, [user.educationQualification]);
-
 
   // Password Modal State
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -54,7 +53,6 @@ function ModeratorProfile({ profileData, type = 'moderator', pendingProfileImage
     if (!/[!@#$%^&*(),.?":{}|<>]/.test(passwordData.password)) {
       return toast.error("Password must contain at least one special symbol!");
     }
-
 
     setIsChangingPass(true);
     const toastId = toast.loading("Updating password...");

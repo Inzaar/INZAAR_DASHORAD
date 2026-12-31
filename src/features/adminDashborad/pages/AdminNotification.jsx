@@ -1,8 +1,10 @@
+import { notificationTarget } from '@/lib/notificationNavigation';
 import InboxTools from '@/components/shared/notification/InboxTools';
 import Navbar from '@/components/layouts/NavBar';
 import Sidebar from '@/components/layouts/SideBar';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import { useNotification } from '@/context/NotificationContext';
 import { BellOff } from 'lucide-react';
 
@@ -64,70 +66,14 @@ const AdminNotification = () => {
     const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
     const { notifications, loading, markAsRead } = useNotification();
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
     const handleNotificationClick = async (notification) => {
-        try {
-            if (notification.isUnread) {
-                await markAsRead(notification.id);
-            }
-
-            if (notification.title !== "Welcome Aboard" && notification.link) {
-                let targetLink = notification.link;
-
-                // Intercept any notifications that point to admin-course-play for comments
-                // and redirect them back to the student details page
-                if (targetLink.includes("/admin-course-play") && targetLink.includes("lectureId=") && targetLink.includes("userId=")) {
-                    try {
-                        const urlParams = new URLSearchParams(targetLink.split('?')[1]);
-                        const userId = urlParams.get('userId');
-                        const courseId = urlParams.get('id');
-                        const lectureId = urlParams.get('lectureId');
-                        if (userId && courseId && lectureId) {
-                            targetLink = `/admin/student-details/${userId}?courseId=${courseId}&lectureId=${lectureId}`;
-                        }
-                    } catch (e) {
-                        console.error(e);
-                    }
-                }
-
-                if (targetLink.startsWith("/dashboard")) {
-                    targetLink = targetLink.replace("/dashboard", "/admin-calendar");
-                } else if (targetLink.startsWith("/courses")) {
-                    targetLink = targetLink.replace("/courses", "/admin-courses");
-                }
-
-                navigate(targetLink);
-            }
-        } catch (error) {
-            console.error("Error marking notification as read:", error);
-            if (notification.title !== "Welcome Aboard" && notification.link) {
-                let targetLink = notification.link;
-
-                // Intercept for error block too
-                if (targetLink.includes("/admin-course-play") && targetLink.includes("lectureId=") && targetLink.includes("userId=")) {
-                    try {
-                        const urlParams = new URLSearchParams(targetLink.split('?')[1]);
-                        const userId = urlParams.get('userId');
-                        const courseId = urlParams.get('id');
-                        const lectureId = urlParams.get('lectureId');
-                        if (userId && courseId && lectureId) {
-                            targetLink = `/admin/student-details/${userId}?courseId=${courseId}&lectureId=${lectureId}`;
-                        }
-                    } catch (e) {
-                        console.error(e);
-                    }
-                }
-
-                if (targetLink.startsWith("/dashboard")) {
-                    targetLink = targetLink.replace("/dashboard", "/admin-calendar");
-                } else if (targetLink.startsWith("/courses")) {
-                    targetLink = targetLink.replace("/courses", "/admin-courses");
-                }
-                navigate(targetLink);
-            }
-        }
+        if (notification.isUnread) await markAsRead(notification.id);
+        const target = notificationTarget(notification.link, user);
+        if (notification.title !== 'Welcome Aboard' && target) navigate(target);
     };
 
     const groupNotificationsByDate = (notifs) => {

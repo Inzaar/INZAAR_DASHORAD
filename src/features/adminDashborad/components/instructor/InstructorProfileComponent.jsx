@@ -18,7 +18,11 @@ import InstructorProfile from "./InstructorProfile";
 //     )
 // }
 // export default InstructorProfileComponent;
-function InstructorProfileComponent({ profileData, setProfileData, type = 'instructor', onEditClick }) {
+function InstructorProfileComponent({
+  profileData,
+  type = 'instructor',
+  onEditClick
+}) {
     const [pendingProfileImage, setPendingProfileImage] = React.useState(null);
 
     return (

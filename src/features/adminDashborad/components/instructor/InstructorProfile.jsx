@@ -1,6 +1,6 @@
 import GradiantButton from "@/components/ui/buttons/GradiantButton";
 import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+
 import { FaIdCard, FaEdit, FaLock, FaEye, FaEyeSlash, FaTimes } from "react-icons/fa";
 import { AlertTriangle } from "lucide-react";
 import toast from "react-hot-toast";
@@ -10,14 +10,17 @@ import axiosInstance from "@/api/axiosInstance";
 import PhoneInput from "@/components/ui/inputs/PhoneInput";
 import EducationalQualificationInput from "@/components/shared/EducationalQualificationInput";
 
-function InstructorProfile({ profileData, type = 'instructor', pendingProfileImage, setPendingProfileImage, onEditClick }) {
+function InstructorProfile({
+  profileData,
+  type = 'instructor',
+  pendingProfileImage,
+  setPendingProfileImage
+}) {
   const isStudent = type === 'student';
   const user = profileData?.user || profileData || {};
   const [isSaving, setIsSaving] = useState(false);
   const [phone, setPhone] = useState(user.phone || '');
   const [educationQualification, setEducationQualification] = useState(user.educationQualification || '');
-  const [cnicFrontPreview, setCnicFrontPreview] = useState(user.cnicFrontImage || null);
-  const [cnicBackPreview, setCnicBackPreview] = useState(user.cnicBackImage || null);
 
   useEffect(() => {
     setPhone(user.phone || '');
@@ -26,9 +29,6 @@ function InstructorProfile({ profileData, type = 'instructor', pendingProfileIma
   useEffect(() => {
     setEducationQualification(user.educationQualification || '');
   }, [user.educationQualification]);
-
-
-
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -126,7 +126,6 @@ function InstructorProfile({ profileData, type = 'instructor', pendingProfileIma
 
   return (
     <>
-
 
       <form key={user._id ? `profile-form-${user._id}` : 'form'} onSubmit={handleSave} className="w-full rounded-xl border border-[#ECECEC] p-3.5 sm:p-6 bg-white shadow-sm">
         <div className="w-full mx-auto">

@@ -7,12 +7,15 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { getModeratorStudents } from '@/api/user';
 import { useParams, useNavigate } from 'react-router-dom';
 
-export default function ModeratorRecordComponent({ profileData, onEditClick, initialCourse }) {
+export default function ModeratorRecordComponent({
+  profileData,
+  initialCourse
+}) {
     const { t } = useTranslation();
 
     const { id } = useParams();
     const navigate = useNavigate();
-    const user = profileData?.user || {};
+    profileData?.user || {};
     const apiStats = profileData?.stats || {};
 
     // Extract unique courses from assigned batches
@@ -149,7 +152,7 @@ export default function ModeratorRecordComponent({ profileData, onEditClick, ini
                         />
                     </div>
                 </div>
-                
+
                 {/* Performance Card with Moderator Name */}
                 <PerformanceCard
                     className="shadow-sm w-full lg:w-[40%] xl:w-[35%] shrink-0"

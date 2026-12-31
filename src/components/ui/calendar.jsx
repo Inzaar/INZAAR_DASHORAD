@@ -7,7 +7,8 @@ import {
 import { DayPicker, getDefaultClassNames } from "react-day-picker";
 
 import { cn } from "@/lib/utils"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button-variants"
 
 function Calendar({
   className,
@@ -30,6 +31,7 @@ function Calendar({
         className
       )}
       captionLayout={captionLayout}
+      formatters={formatters}
       classNames={{
         ...defaultClassNames,
         // ADDED 'relative' here so the absolute nav buttons stay inside the calendar
@@ -38,11 +40,11 @@ function Calendar({
         // Nav buttons now stay pinned to the top of the calendar
         nav: "flex items-center justify-between absolute top-0 inset-x-0 w-full z-10 px-1",
         button_previous: cn(
-          buttonVariants({ variant: "outline" }),
+          buttonVariants({ variant: buttonVariant }),
           "h-7 w-7 p-0 opacity-50 hover:opacity-100 bg-background"
         ),
         button_next: cn(
-          buttonVariants({ variant: "outline" }),
+          buttonVariants({ variant: buttonVariant }),
           "h-7 w-7 p-0 opacity-50 hover:opacity-100 bg-background"
         ),
         month_caption: "flex justify-center items-center h-10 mb-2",
@@ -76,6 +78,7 @@ function CalendarDayButton({ className, day, modifiers, ...props }) {
   return (
     <Button
       variant="ghost"
+      data-day={day.date.toLocaleDateString()}
       className={cn(
         "h-10 w-10 p-0 font-normal text-xs transition-all hover:bg-transparent",
         modifiers.selected && "bg-gradient-to-r from-[#A892FF] to-[#6C5DDC] text-white hover:bg-[#6C5DDC]",

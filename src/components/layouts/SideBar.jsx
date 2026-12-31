@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { useEffect, useState } from 'react'; // Added useEffect
 import { X, ChevronDown, ChevronUp, Download } from 'lucide-react';
 import Sideabrbbutton from '../ui/buttons/Sideabrbbutton';
@@ -61,26 +62,8 @@ function Sidebar({ className, onClose }) {
   const studentItems = ['Dashboard', 'My Courses', 'Certificates', 'Profile', 'Notifications', 'Help Center'];
 
   // Determine which items to show based on the active path/context, not strictly user role
-  const isAdminRoute = (location.pathname === NOTIFICATIONS_PATH && ['admin','moderator','management'].includes(user?.role)) || location.pathname.startsWith('/admin') ||
-    location.pathname.startsWith('/reports') ||
-    location.pathname.startsWith('/moderator-reports') ||
-    location.pathname.startsWith('/course-reports') ||
-    location.pathname.startsWith('/admin-management') ||
-    location.pathname.startsWith('/management-dashboard') ||
-    location.pathname.startsWith('/export-student-reports') ||
-    location.pathname.startsWith('/export-moderator-reports') ||
-    location.pathname.startsWith('/export-course-reports') ||
-    location.pathname.startsWith('/student-profiles') ||
-    location.pathname.startsWith('/moderator-details') ||
-    location.pathname.startsWith('/instructor-details') ||
-    location.pathname.startsWith('/management-details') ||
-    location.pathname.startsWith('/admin-batches') ||
-    location.pathname.startsWith('/registered-users') ||
-    location.pathname.startsWith('/registered-courses') ||
-    location.pathname.startsWith('/admin-volunteers');
-
   // ONLY FULL ADMIN gets the adminItems main list. Moderators keep the student list.
-  let menuItems = (isAdminRoute && user?.role === 'admin') ? adminItems : studentItems;
+  let menuItems = user?.role === 'admin' ? adminItems : studentItems;
 
   // Customization for moderators
   if (user?.role === 'moderator') {
@@ -92,13 +75,14 @@ function Sidebar({ className, onClose }) {
     menuItems = [];
   }
 
+  const normalizeItem = item => item === 'Notification' ? 'Notifications' : item;
+  menuItems = menuItems.map(normalizeItem);
   let moderatorFeatures = [];
 
   // Display moderator/management features seamlessly
   if (user?.role === 'moderator' || user?.role === 'management') {
     if (user?.assignedFeatures?.length > 0) {
-      moderatorFeatures = user.assignedFeatures.filter(feature => !studentItems.includes(feature) && !['Reports & Logs','Notification','Notifications'].includes(feature));
-      if(user.role==='management' && user.assignedFeatures.some(f=>['Notification','Notifications'].includes(f)))moderatorFeatures.push('Notifications');
+      moderatorFeatures = [...new Set(user.assignedFeatures.map(normalizeItem))].filter(feature => !menuItems.includes(feature) && feature !== 'Reports & Logs');
 
       moderatorFeatures.sort((a, b) => {
         if (a === 'Student Profiles') return -1;
@@ -112,7 +96,7 @@ function Sidebar({ className, onClose }) {
     }
 
     if (user?.role === 'moderator') {
-      moderatorFeatures.push('Notifications');
+      if (!moderatorFeatures.includes('Notifications')) moderatorFeatures.push('Notifications');
       const spIndex = moderatorFeatures.indexOf('Student Profiles');
       if (spIndex !== -1) {
         moderatorFeatures.splice(spIndex + 1, 0, 'My Batches');
@@ -123,7 +107,7 @@ function Sidebar({ className, onClose }) {
   }
 
   // Map your URL paths to the Display Names
-  const pathToName = {
+  const pathToName = React.useMemo(() => ({
     // Student Paths
     '/dashboard': user?.role === 'moderator' ? 'Student Dashboard' : 'Dashboard',
     '/enrolled-courses': 'My Courses',
@@ -184,7 +168,7 @@ function Sidebar({ className, onClose }) {
 
     // Auth
     '/logout': 'Logout'
-  };
+  }), [user?.role]);
 
   let activeItem = 'Dashboard';
   let currentName = pathToName[location.pathname];
@@ -226,7 +210,7 @@ function Sidebar({ className, onClose }) {
         setIsBatchesExpanded(true);
       }
     }
-  }, [location.pathname]);
+  }, [location.pathname, pathToName]);
 
   const logout = async () => {
     try {
@@ -240,11 +224,7 @@ function Sidebar({ className, onClose }) {
   };
 
   const handleItemClick = (itemName) => {
-    if(['Notification','Notifications'].includes(itemName)){
-      navigate(NOTIFICATIONS_PATH);
-      if(onClose)onClose();
-      return;
-    }
+    if (itemName === 'Notification' || itemName === 'Notifications') { navigate('/notifications'); if (onClose) onClose(); return; }
     if (itemName === 'Reports & Logs') {
       setIsReportsExpanded(!isReportsExpanded);
       return;
@@ -754,7 +734,6 @@ function Sidebar({ className, onClose }) {
           {t('logout', 'Logout')}
         </Sideabrbbutton>
       </div>
-
 
       <LogoutModal
         isOpen={isLogoutModalOpen}

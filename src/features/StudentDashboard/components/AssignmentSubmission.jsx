@@ -81,11 +81,11 @@ const AssignmentSubmission = () => {
     const { showModal, handleLeave, handleStay } = useUnsavedWarning(isDirty);
 
     React.useEffect(() => {
-        const handlePopState = (e) => {
+        const handlePopState = () => {
             if (isUploading) {
                 // Trap the user on the page without breaking location state
                 window.history.pushState(window.history.state, '', window.location.href);
-                
+
                 // Abort the upload
                 if (abortControllerRef.current) {
                     abortControllerRef.current.abort();
@@ -255,8 +255,8 @@ const AssignmentSubmission = () => {
         return (
             <div className="h-screen w-full flex flex-col items-center justify-center bg-[#F8F9FA]">
                 <h1 className="text-2xl font-bold text-gray-700 mb-4">{t('assignment_not_found', 'Assignment not found')}</h1>
-                <button 
-                    onClick={() => navigate(-1)} 
+                <button
+                    onClick={() => navigate(-1)}
                     className="bg-[#4E6BFF] hover:bg-[#3f5be0] text-white px-6 py-2 rounded-lg font-medium transition-colors"
                 >
                     {t('go_back', 'Go Back')}
@@ -308,7 +308,7 @@ const AssignmentSubmission = () => {
             {isUploading && (
                 <div className="fixed inset-0 z-[9999] cursor-not-allowed" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} />
             )}
-            
+
             {/* Cancel Popup Modal */}
             {showCancelPopup && (
                 <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm px-4">
@@ -331,7 +331,7 @@ const AssignmentSubmission = () => {
                     </div>
                 </div>
             )}
-            
+
             <Navbar />
 
             {/* Popup Overlay Background */}

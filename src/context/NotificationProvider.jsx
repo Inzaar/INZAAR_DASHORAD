@@ -1,15 +1,11 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import api from '@/api/axiosInstance';
 import toast from 'react-hot-toast';
 import { getMyNotifications, markNotificationsAsSeen, markSingleAsRead } from '@/api/notification';
 
-const NotificationContext = createContext();
-
-export const useNotification = () => {
-    return useContext(NotificationContext);
-};
+import { NotificationContext } from "./notification-context";
 
 export const NotificationProvider = ({ children }) => {
     const { user } = useAuth();
@@ -48,7 +44,7 @@ export const NotificationProvider = ({ children }) => {
             if (current.current!==account) return;
             if (res.data && res.data.success && res.data.data) {
                 if(account && synced.current!==account){
-                    const saved=res.data.data.language||"en";
+                    const saved="en";
                     if(i18n.language!==saved)await i18n.changeLanguage(saved);
                     if(current.current!==account)return;
                     synced.current=account;
@@ -78,7 +74,7 @@ export const NotificationProvider = ({ children }) => {
     const markAsRead = useCallback(async (notificationId) => {
         try {
             await markSingleAsRead(notificationId);
-            setNotifications(prev => prev.map(n => 
+            setNotifications(prev => prev.map(n =>
                 n.id === notificationId ? { ...n, isUnread: false } : n
             ));
             setUnreadCount(prev => Math.max(0, prev - 1));
@@ -111,7 +107,7 @@ export const NotificationProvider = ({ children }) => {
         };
     }, [user, fetchNotifications]);
 
-    const isUrdu = i18n?.language?.toLowerCase().startsWith('ur');
+    const isUrdu = false;
     const localizedNotifications = useMemo(() => {
         return notifications.map((n) => ({
             ...n,

@@ -1,3 +1,5 @@
+import { isCertificateEligible } from '@/lib/certificateEligibility';
+import { generateCertificate, downloadCertificatePDF } from '@/lib/certificate';
 import { CustomPagination } from '@/components/ui/Pagination';
 import React, { useEffect, useState } from 'react';
 import { Search, Download, Lock, Loader, Calendar } from 'lucide-react';
@@ -124,9 +126,9 @@ const StudentCertificates = ({ profileData }) => {
             if (!profileData?.user?._id) return;
             setLoading(true);
             try {
-                const res = await axiosInstance.get('/enrollments/my-certificates', { 
+                const res = await axiosInstance.get('/enrollments/my-certificates', {
                     params: { userId: profileData.user._id },
-                    withCredentials: true 
+                    withCredentials: true
                 });
                 const data = res.data.data;
                 setMetrics({
@@ -175,104 +177,20 @@ const StudentCertificates = ({ profileData }) => {
     };
 
     const handleGenerateCertificate = async (enrollment) => {
-        if (generatingId) return;
+        if (generatingId || !isCertificateEligible(enrollment)) return;
         setGeneratingId(enrollment.enrollmentId);
-
         try {
-            const studentName = (profileData?.user?.firstname && profileData?.user?.lastname)
-                ? `${profileData.user.firstname} ${profileData.user.lastname}`.trim()
-                : (profileData?.user?.name?.trim() || `${profileData?.user?.firstname || ''} ${profileData?.user?.lastname || ''}`.trim() || 'Student');
-
-            const template = enrollment.certificateTemplate;
-            if (template) {
-                await new Promise((resolve) => {
-                    const tImg = new Image();
-                    tImg.crossOrigin = "Anonymous";
-                    tImg.onload = resolve;
-                    tImg.onerror = resolve;
-                    tImg.src = template;
-                });
-            }
-
-            setCertData({
-                studentName,
-                courseName: enrollment.course,
-                completedAt: enrollment.endDate !== 'N/A' && enrollment.endDate !== 'In Progress'
-                    ? new Date(enrollment.endDate).toISOString()
-                    : new Date().toISOString(),
-                templateUrl: template,
-                studentId: profileData?.user?.studentId || 'N/A',
-                batchId: enrollment.batchIdString || 'N/A',
-                fromDate: enrollment.batchStartDate || 'N/A',
-                toDate: enrollment.batchEndDate || 'N/A'
+            const result = await generateCertificate({
+                courseId: enrollment.courseId, enrollmentId: enrollment.enrollmentId,
+                studentUserId: profileData.user._id,
+                render: setCertData, getNode: () => certCardRef.current
             });
-
-            // wait for the hidden card to render
-            await new Promise(r => setTimeout(r, 400));
-
-            const { toBlob } = await import('html-to-image');
-            const blob = await toBlob(certCardRef.current, {
-                pixelRatio: 1, // Standard resolution to ensure small file size and prevent Network Errors
-                cacheBust: true,
-                style: { transform: 'scale(1)', transformOrigin: 'top left' }
-            });
-
-            if (!blob) throw new Error("Failed to generate image blob");
-
-            // 1. Immediately trigger PDF download for the user from the generated blob
-            const { jsPDF } = await import('jspdf');
-            const blobUrl = URL.createObjectURL(blob);
-            await new Promise((resolve) => {
-                const pdfImg = new Image();
-                pdfImg.onload = () => {
-                    const doc = new jsPDF({
-                        orientation: 'landscape',
-                        unit: 'px',
-                        format: [1122, 794]
-                    });
-                    doc.addImage(pdfImg, 'PNG', 0, 0, 1122, 794);
-                    doc.save(`Certificate_${enrollment.course.replace(/\s+/g, '_')}.pdf`);
-                    URL.revokeObjectURL(blobUrl);
-                    resolve();
-                };
-                pdfImg.onerror = () => {
-                    URL.revokeObjectURL(blobUrl);
-                    resolve();
-                };
-                pdfImg.src = blobUrl;
-            });
-
-            // 2. Upload and save the certificate image to backend
-            try {
-                const { uploadImage, saveCertificate } = await import('@/api/course');
-                const uploaded = await uploadImage(new File([blob], 'certificate.png', { type: 'image/png' }));
-
-                await saveCertificate(enrollment.courseId, uploaded.url, enrollment.enrollmentId);
-
-                // Update UI
-                setAllCertificates(prev => prev.map(c =>
-                    c.enrollmentId === enrollment.enrollmentId
-                        ? { ...c, certificateUrl: uploaded.url }
-                        : c
-                ));
-
-                // Update metrics if it wasn't already available
-                setMetrics(prev => ({
-                    ...prev,
-                    certificatesAvailable: { count: prev.certificatesAvailable.count + (enrollment.certificateUrl ? 0 : 1) },
-                    lockedCertificates: { count: Math.max(0, prev.lockedCertificates.count - (enrollment.certificateUrl ? 0 : 1)) }
-                }));
-
-            } catch (e) {
-                console.error('Upload/Save side failed:', e);
-            } finally {
-                setGeneratingId(null);
-                setCertData(null);
-            }
-
-        } catch (e) {
-            console.error('Generation failed:', e);
-            alert(`Failed to generate certificate: ${e.message}`);
+            setAllCertificates(prev => prev.map(c => c.enrollmentId === enrollment.enrollmentId
+                ? { ...c, certificateUrl: result.certUrl, certificateIssuedAt: result.issuedAt } : c));
+            await downloadCertificatePDF(result.blob, result.courseName);
+        } catch (error) {
+            alert(error.response?.data?.message || error.message || 'Certificate generation failed. Please retry.');
+        } finally {
             setGeneratingId(null);
             setCertData(null);
         }
@@ -296,53 +214,19 @@ const StudentCertificates = ({ profileData }) => {
         if (page >= 1 && page <= totalPages) setCurrentPage(page);
     };
 
-    const getPageNumbers = () => {
-        const pages = [];
-        const blockSize = 4;
-        const currentBlock = Math.ceil(currentPage / blockSize);
-        const start = (currentBlock - 1) * blockSize + 1;
-        const end = Math.min(start + blockSize - 1, totalPages);
-
-        if (start > 1) {
-            pages.push(1);
-            if (start > 2) pages.push('ellipsis-start');
-        }
-
-        for (let i = start; i <= end; i++) {
-            pages.push(i);
-        }
-
-        if (end < totalPages) {
-            if (end < totalPages - 1) pages.push('ellipsis-end');
-            pages.push(totalPages);
-        }
-
-        return [...new Set(pages)];
-    };
-
     const metricCards = [
         { label: t('total_courses_completed', 'Total Courses Completed'), value: metrics.totalCoursesCompleted.count, sub: t('courses', 'Courses'), desc: t('all_courses_completed_desc', 'All courses you have successfully finished.') },
         { label: t('certificates_available', 'Certificates Available'), value: metrics.certificatesAvailable.count, sub: t('certificates', 'Certificates'), desc: t('certificates_available_desc', 'Certificates ready for you to download and share.') },
         { label: t('courses_in_progress_title', 'Courses In Progress'), value: metrics.coursesInProgress.count, sub: t('courses_in_progress', 'Courses In Progress'), desc: t('courses_in_progress_desc', 'Courses you are currently enrolled in but not yet completed.') },
-        { label: t('locked_certificates_title', 'Locked Certificates'), value: metrics.lockedCertificates.count, sub: t('locked_certificates', 'Locked Certificates'), desc: t('locked_certificates_desc', 'Certificates that will unlock upon 100% completion of their course.') },
+        { label: t('locked_certificates_title', 'Locked Certificates'), value: metrics.lockedCertificates.count, sub: t('locked_certificates', 'Locked Certificates'), desc: t('locked_certificates_desc', 'Certificates unlock when the course completion requirements set by the admin are met.') },
     ];
 
     return (
         <div className="w-full font-sans text-slate-800">
             {/* Hidden Certificate Generator Card */}
             {certData && (
-                <div style={{ position: 'fixed', top: '-9999px', left: '-9999px', zIndex: -1, width: '1122px', height: '794px', overflow: 'hidden' }}>
-                    <CertificateCard
-                        ref={certCardRef}
-                        studentName={certData.studentName}
-                        courseName={certData.courseName}
-                        completedAt={certData.completedAt}
-                        templateUrl={certData.templateUrl}
-                        studentId={certData.studentId}
-                        batchId={certData.batchId}
-                        fromDate={certData.fromDate}
-                        toDate={certData.toDate}
-                    />
+                <div style={{ position: 'fixed', top: '-9999px', left: '-9999px', zIndex: -1, width: '1491px', height: '1055px' }}>
+                    <CertificateCard ref={certCardRef} {...certData} />
                 </div>
             )}
 
@@ -463,7 +347,7 @@ const StudentCertificates = ({ profileData }) => {
                                                     </div>
                                                 </div>
                                                 <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap ${
-                                                    item.status === 'Completed' || item.isCompleted
+                                                    isCertificateEligible(item)
                                                         ? 'text-blue-600 bg-blue-50 border border-blue-100'
                                                         : (item.status === 'Course Incomplete' || item.isCourseDeleted)
                                                             ? 'text-red-600 bg-red-50 border border-red-200'
@@ -505,7 +389,7 @@ const StudentCertificates = ({ profileData }) => {
 
                                             {/* Actions */}
                                             <div className="pt-1 flex items-center gap-2 flex-wrap">
-                                                {item.status === 'Completed' || item.isCompleted ? (
+                                                {isCertificateEligible(item) ? (
                                                     item.certificateUrl ? (
                                                         <button
                                                             onClick={() => downloadAsPDF(item.certificateUrl, item.course, item)}
@@ -624,7 +508,7 @@ const StudentCertificates = ({ profileData }) => {
 
                                                         {/* Status */}
                                                         <div className="col-span-2 xl:col-span-2 flex justify-center items-center">
-                                                            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${item.status === 'Completed' || item.isCompleted
+                                                            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${isCertificateEligible(item)
                                                                 ? 'text-blue-600 bg-blue-50'
                                                                 : (item.status === 'Course Incomplete' || item.isCourseDeleted)
                                                                     ? 'text-red-600 bg-red-50 border border-red-200'
@@ -640,7 +524,7 @@ const StudentCertificates = ({ profileData }) => {
 
                                                         {/* Action */}
                                                         <div className="col-span-2 flex items-center justify-center gap-1.5 flex-wrap">
-                                                            {item.status === 'Completed' || item.isCompleted ? (
+                                                            {isCertificateEligible(item) ? (
                                                                 item.certificateUrl ? (
                                                                     <button
                                                                         onClick={() => downloadAsPDF(item.certificateUrl, item.course, item)}
@@ -702,10 +586,10 @@ const StudentCertificates = ({ profileData }) => {
                                     {/* Pagination */}
                                     {!loading && totalPages > 1 && (
                                         <div className="w-full h-10 mt-auto pt-6 pb-2 flex items-center justify-end">
-                                            <CustomPagination 
-                                                currentPage={currentPage} 
-                                                totalPages={totalPages} 
-                                                onPageChange={handlePageChange} 
+                                            <CustomPagination
+                                                currentPage={currentPage}
+                                                totalPages={totalPages}
+                                                onPageChange={handlePageChange}
                                             />
                                         </div>
                                     )}

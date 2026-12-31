@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+
 import Sidebar from '@/components/layouts/SideBar';
 import Navbar from '@/components/layouts/NavBar';
 import GradiantButton from '@/components/ui/buttons/GradiantButton';
@@ -19,10 +19,10 @@ import { useAuth } from '@/context/AuthContext';
 
 const ReportsPage = () => {
     const { t } = useTranslation();
-    const navigate = useNavigate();
+
     const { user } = useAuth();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const [searchType, setSearchType] = useState('NAME');
+
     const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
     const [loading, setLoading] = useState(false);
 
@@ -112,7 +112,7 @@ const ReportsPage = () => {
             fetchReport(1);
         }, 300);
         return () => clearTimeout(timer);
-    }, [tableSearch, tableSearchType]);
+    }, [fetchReport, tableSearch, tableSearchType]);
 
     const handleStatusChange = (val) => {
         setFilterStatus(val);
@@ -183,31 +183,8 @@ const ReportsPage = () => {
     };
 
     // Format date for display
-    const formatDate = (dateStr) => {
-        if (!dateStr) return '-';
-        const d = new Date(dateStr);
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        return `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`;
-    };
 
     // Generate page numbers for pagination
-    const getPageNumbers = () => {
-        const pages = [];
-        const total = pagination.totalPages;
-        const current = pagination.page;
-        if (total <= 5) {
-            for (let i = 1; i <= total; i++) pages.push(i);
-        } else {
-            pages.push(1);
-            if (current > 3) pages.push('...');
-            for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) {
-                pages.push(i);
-            }
-            if (current < total - 2) pages.push('...');
-            pages.push(total);
-        }
-        return pages;
-    };
 
     return (
         <div className="h-screen w-screen flex items-center justify-center font-sans">
@@ -360,7 +337,6 @@ const ReportsPage = () => {
                                     </>
                                 )}
                             </div>
-
 
                             {/* Stats & Charts Row 1 */}
                             <div className="flex flex-col xl:flex-row gap-3.5 sm:gap-5 xl:gap-6 w-full pb-4">

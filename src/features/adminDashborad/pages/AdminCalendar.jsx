@@ -183,14 +183,13 @@
 
 // export default AdminCalendar;
 
-
 import React, { useState, useEffect, useRef } from 'react';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import Sidebar from '@/components/layouts/SideBar';
 import Navbar from '@/components/layouts/NavBar';
 import Input1 from '@/components/ui/inputs/Input1';
-import { format, parseISO, startOfDay, isWithinInterval } from 'date-fns';
+
 import { CustomPagination } from '@/components/ui/Pagination';
 import { getAllEvents, createEvent, updateEvent, deleteEvent } from '@/api/event';
 import { getAllBatches } from '@/api/batch';
@@ -272,7 +271,7 @@ const AdminCalendar = () => {
         return `${year}-${month}-${day}`;
     };
 
-    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const monthNames = React.useMemo(() => ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], []);
 
     const today = new Date();
     const tenDaysLater = new Date(today);
@@ -316,7 +315,7 @@ const AdminCalendar = () => {
         { isOpen: isModalOpen }
     );
 
-    const updateModalDateFromDateString = (dateStr) => {
+    const updateModalDateFromDateString = React.useCallback((dateStr) => {
         if (!dateStr) return;
         const parts = dateStr.split('-');
         if (parts.length === 3) {
@@ -327,12 +326,12 @@ const AdminCalendar = () => {
             if (monthNames[m]) setEventMonth(monthNames[m]);
             if (!isNaN(y)) setEventYear(String(y));
         }
-    };
+    }, [monthNames]);
 
     // Sync eventDate with modal date fields
     useEffect(() => {
         updateModalDateFromDateString(eventDate);
-    }, [eventDate]);
+    }, [eventDate, updateModalDateFromDateString]);
 
     const handleOpenModal = () => {
         updateModalDateFromDateString(eventDate);
@@ -640,7 +639,7 @@ const AdminCalendar = () => {
             // Batches rendering
             const dayBatches = batches.filter(batch => {
                 if (!batch.startDate || !batch.endDate) return false;
-                
+
                 const dY = date.getFullYear();
                 const dM = date.getMonth();
                 const dD = date.getDate();
@@ -652,10 +651,10 @@ const AdminCalendar = () => {
                 const eY = batch.endDate.getFullYear();
                 const eM = batch.endDate.getMonth();
                 const eD = batch.endDate.getDate();
-                
+
                 const isStart = dY === sY && dM === sM && dD === sD;
                 const isEnd = dY === eY && dM === eM && dD === eD;
-                
+
                 return isStart || isEnd;
             });
 
@@ -676,7 +675,7 @@ const AdminCalendar = () => {
                         const statusBg = isActive ? 'bg-blue-100' : 'bg-[#E5F0FF]';
                         const statusText = isActive ? 'text-[#3758EE]' : 'text-[#60A5FA]';
                         const statusLabel = isActive ? 'Active' : 'Upcoming';
-                        
+
                         const labelText = isStart ? 'Starts: ' : 'Ends: ';
 
                         return (
@@ -781,7 +780,6 @@ const AdminCalendar = () => {
                                 {t('list', 'List')}
                             </button>
                         </div>
-
 
                         {/* Inline Add Event Form */}
                         <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 shadow-sm mb-4 sm:mb-6 flex-shrink-0">
@@ -1059,10 +1057,10 @@ const AdminCalendar = () => {
                                 {/* Pagination matching the design */}
                                 {totalPages > 1 && (
                                     <div className="p-6 border-t border-[#EAEDF2] flex justify-end">
-                                        <CustomPagination 
-                                            currentPage={currentPage} 
-                                            totalPages={totalPages} 
-                                            onPageChange={(p) => paginate(p)} 
+                                        <CustomPagination
+                                            currentPage={currentPage}
+                                            totalPages={totalPages}
+                                            onPageChange={(p) => paginate(p)}
                                         />
                                     </div>
                                 )}
@@ -1103,8 +1101,8 @@ const AdminCalendar = () => {
                 }
 
                 @media (max-width: 768px) {
-                    .react-calendar__tile { 
-                        min-height: 80px !important; 
+                    .react-calendar__tile {
+                        min-height: 80px !important;
                         padding: 2px !important;
                     }
                     .react-calendar__month-view__weekdays { font-size: 0.65rem; padding-bottom: 6px; padding-top: 6px; }
@@ -1180,7 +1178,6 @@ const AdminCalendar = () => {
                         </div>
                     </div>
                 )}
-
 
                 {/* Modal Overlay */}
                 {isModalOpen && (

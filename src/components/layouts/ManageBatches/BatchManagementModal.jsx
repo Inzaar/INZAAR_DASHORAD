@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+
 import { X, Search, PlusCircle, User, Users, Loader2, Check, Edit2, UserX } from 'lucide-react';
 import BatchInformation from './BatchInformation';
 import AdjustStudentsTab from './AdjustStudentsTab';
@@ -9,7 +9,7 @@ import CreateModeratorModal from '../../../features/adminDashborad/components/Cr
 import { toast } from 'react-hot-toast';
 
 const BatchManagementModal = ({ isOpen, onClose, batchData, initialTab = 'assign' }) => {
-    const navigate = useNavigate();
+
     const [activeTab, setActiveTab] = useState(initialTab);
     const [moderators, setModerators] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -65,7 +65,7 @@ const BatchManagementModal = ({ isOpen, onClose, batchData, initialTab = 'assign
         try {
             const payload = { assignedModerator: moderatorId };
             if (force) payload.forceAssign = true;
-            const response = await updateLimit(batchId, payload);
+            await updateLimit(batchId, payload);
 
             setAssignedModId(moderatorId);
             setIsEditMode(false);
@@ -313,13 +313,13 @@ const BatchManagementModal = ({ isOpen, onClose, batchData, initialTab = 'assign
                                                         // In read-only mode: the assigned card is visually locked
                                                         (mod.id === assignedModId && !isEditMode)
                                                     }
-                                                    className={`w-full sm:w-auto px-5 py-2 rounded-lg font-bold text-xs shadow-md transition-all active:scale-95 flex-shrink-0 flex items-center justify-center gap-2 
+                                                    className={`w-full sm:w-auto px-5 py-2 rounded-lg font-bold text-xs shadow-md transition-all active:scale-95 flex-shrink-0 flex items-center justify-center gap-2
                                                          ${
                                                         // Show green "Assigned" ONLY when not in edit mode
                                                         mod.id === assignedModId && !isEditMode
                                                             ? 'bg-green-500 text-white cursor-default'
                                                             : 'bg-gradient-to-r from-[#3758EE] via-[#B666E7] to-[#3758EE] bg-[length:200%_auto] hover:bg-right text-white'
-                                                        } 
+                                                        }
                                                          ${
                                                         // Dim when globally disabled
                                                         (assigningId !== null || (!isEditMode && assignedModId && mod.id !== assignedModId))

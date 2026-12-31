@@ -3,11 +3,10 @@ import { cn } from "@/lib/utils";
 import { useTranslation } from 'react-i18next';
 
 const OverviewCard = ({
-    className,
-    userCourses,
-    statsOverride,  // optional: { col1, col2, col3 } each { value, label, color }
-    showCircles = true,
-    loading = false,
+  className,
+  userCourses,
+  statsOverride,
+  loading = false
 }) => {
     const { t } = useTranslation();
 

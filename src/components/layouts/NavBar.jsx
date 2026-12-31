@@ -35,25 +35,17 @@ function Navbar({ onMenuClick, hideMenu = false, title }) {
 
     const languages = [
         { name: "English", code: "en", flag: "https://flagcdn.com/us.svg", dir: "ltr" },
-        { name: "Urdu", code: "ur", flag: "https://flagcdn.com/pk.svg", dir: "rtl" },
-        { name: "Arabic", code: "ar", flag: "https://flagcdn.com/sa.svg", dir: "rtl" },
+        { name: "Urdu", locked: true, code: "ur", flag: "https://flagcdn.com/pk.svg", dir: "rtl" },
+        { name: "Arabic", locked: true, code: "ar", flag: "https://flagcdn.com/sa.svg", dir: "rtl" },
     ];
 
     const currentLangCode = (i18n.language || 'en').split('-')[0];
     const currentLang = languages.find(l => l.code === currentLangCode) || languages[0];
 
     const handleLanguageChange = (lang) => {
-        i18n.changeLanguage(lang.code);
-        document.documentElement.dir = lang.dir;
-        document.documentElement.lang = lang.code;
+        if (lang.locked || lang.code !== 'en') return;
+        i18n.changeLanguage('en');
         setIsLangOpen(false);
-
-        // Magic: Trigger hidden Google Translate widget
-        const gtSelect = document.querySelector('.goog-te-combo');
-        if (gtSelect) {
-            gtSelect.value = lang.code;
-            gtSelect.dispatchEvent(new Event('change'));
-        }
     };
 
     const today = new Intl.DateTimeFormat(i18n.language || 'en-US', {
@@ -131,7 +123,7 @@ function Navbar({ onMenuClick, hideMenu = false, title }) {
         <div className="relative w-full h-auto md:min-h-[80px] py-2 sm:py-3 md:py-0 flex items-center justify-center shadow-[0px_4px_4px_rgba(0,0,0,0.25)] px-2.5 sm:px-6 md:px-8">
             {/* Base Gradient Layer (Left to Right) */}
             <div className="absolute inset-0 bg-gradient-to-r from-[#8B9CF1] to-[#B9A0EF]"></div>
-            
+
             {/* Minimal White Shadow Overlay (Top to Bottom) */}
             <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-white/10 to-transparent pointer-events-none"></div>
 
@@ -209,11 +201,12 @@ function Navbar({ onMenuClick, hideMenu = false, title }) {
                                 {languages.map((lang) => (
                                     <button
                                         key={lang.code}
+                                        disabled={lang.locked}
                                         onClick={() => handleLanguageChange(lang)}
                                         className={`w-full text-left px-3 py-1.5 sm:py-2 text-xs sm:text-sm hover:bg-gray-50 transition-colors flex items-center gap-2.5 sm:gap-3 rounded-lg relative z-10 ${currentLang.code === lang.code ? 'text-[#5D5FEF] font-bold bg-blue-50/50' : 'text-gray-700 font-medium'}`}
                                     >
                                         <img src={lang.flag} alt="" className="w-[16px] sm:w-[18px] h-auto rounded-[2px] shadow-sm" />
-                                        {t(lang.name.toLowerCase(), lang.name)}
+                                        {t(lang.name.toLowerCase(), lang.name)}{lang.locked ? ' (Locked)' : ''}
                                     </button>
                                 ))}
                             </div>

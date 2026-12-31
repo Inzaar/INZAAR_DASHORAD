@@ -3,7 +3,6 @@ import { CustomPagination } from '@/components/ui/Pagination';
 import React, { useState } from 'react';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useNavigate } from "react-router-dom";
 
 const AdminLectureList = ({ lectures, onWatch, id }) => {
     const { t } = useTranslation();
@@ -13,8 +12,8 @@ const AdminLectureList = ({ lectures, onWatch, id }) => {
     const itemsPerPage = 5;
 
     // Filter lectures by search query
-    const filteredLectures = lectures.filter(l => 
-        l.title?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    const filteredLectures = lectures.filter(l =>
+        l.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         String(l.lectureNo).includes(searchQuery)
     );
 
@@ -72,8 +71,8 @@ const AdminLectureList = ({ lectures, onWatch, id }) => {
                         </thead>
                         <tbody className="divide-y divide-gray-50/50">
                             {currentData.length > 0 ? currentData.map((lecture, i) => (
-                                <tr 
-                                    key={lecture.id || i} 
+                                <tr
+                                    key={lecture.id || i}
                                     onClick={() => onWatch?.(lecture)}
                                     className={cn(
                                         "transition-colors text-sm text-gray-600 cursor-pointer group",
@@ -110,7 +109,7 @@ const AdminLectureList = ({ lectures, onWatch, id }) => {
                                     </td>
                                     <td className="py-4 px-4">
                                          <div className="flex items-center justify-center gap-2">
-                                             <button 
+                                             <button
                                                  onClick={(e) => {
                                                      e.stopPropagation();
                                                      onWatch?.(lecture);
@@ -118,28 +117,28 @@ const AdminLectureList = ({ lectures, onWatch, id }) => {
                                                  className={cn(
                                                      "p-1.5 rounded transition-colors",
                                                      (id === lecture.id || id === lecture._id) ? "bg-blue-500 text-white" : "bg-blue-50 text-blue-500 hover:bg-blue-100"
-                                                 )} 
+                                                 )}
                                                  title="Watch"
                                              >
                                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                                              </button>
-                                             <button 
+                                             <button
                                                  onClick={(e) => e.stopPropagation()}
-                                                 className="p-1.5 bg-red-50 text-red-500 rounded hover:bg-red-100 transition-colors" 
+                                                 className="p-1.5 bg-red-50 text-red-500 rounded hover:bg-red-100 transition-colors"
                                                  title="Delete"
                                              >
                                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                              </button>
-                                             <button 
+                                             <button
                                                  onClick={(e) => e.stopPropagation()}
-                                                 className="p-1.5 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition-colors" 
+                                                 className="p-1.5 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition-colors"
                                                  title="Edit"
                                              >
                                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                                              </button>
-                                             <button 
+                                             <button
                                                  onClick={(e) => e.stopPropagation()}
-                                                 className="p-1.5 bg-indigo-50 text-indigo-500 rounded hover:bg-indigo-100 transition-colors" 
+                                                 className="p-1.5 bg-indigo-50 text-indigo-500 rounded hover:bg-indigo-100 transition-colors"
                                                  title="Message"
                                              >
                                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
@@ -159,10 +158,10 @@ const AdminLectureList = ({ lectures, onWatch, id }) => {
 
                 {totalPages > 1 && (
                     <div className="flex justify-end items-center mt-8 pb-4">
-                        <CustomPagination 
-                            currentPage={currentPage} 
-                            totalPages={totalPages} 
-                            onPageChange={handlePageChange} 
+                        <CustomPagination
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            onPageChange={handlePageChange}
                         />
                     </div>
                 )}

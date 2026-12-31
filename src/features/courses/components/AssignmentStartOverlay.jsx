@@ -3,7 +3,11 @@ import { FileText, Pencil } from 'lucide-react';
 import GradiantButton from '@/components/ui/buttons/GradiantButton';
 import instructorImg from '@/assets/images/instructor.png';
 
-const AssignmentStartOverlay = ({ lecture, courseData, onStart, isAdminView }) => {
+const AssignmentStartOverlay = ({
+  lecture,
+  onStart,
+  isAdminView
+}) => {
     const instructorImage = instructorImg;
 
     return (

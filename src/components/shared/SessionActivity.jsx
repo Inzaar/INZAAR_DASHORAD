@@ -13,7 +13,7 @@ function SessionActivity({ profileData }) {
 
     const userId = profileData?.user?._id;
 
-    const getDefaultWeek = () => {
+    const getDefaultWeek = React.useCallback(() => {
         let startD = new Date();
         if (fromDate) {
             startD = new Date(fromDate);
@@ -34,7 +34,7 @@ function SessionActivity({ profileData }) {
             });
         }
         return days;
-    };
+    }, [fromDate]);
 
     useEffect(() => {
         const fetchSessionActivity = async () => {
@@ -77,7 +77,7 @@ function SessionActivity({ profileData }) {
         };
 
         fetchSessionActivity();
-    }, [userId, fromDate]);
+    }, [userId, fromDate, getDefaultWeek]);
 
     return (
         <div className="bg-white p-3.5 sm:p-5 rounded-[12px] shadow-sm border border-[#ECECEC] min-h-[300px] w-full xl:w-[50%] flex flex-col justify-between">
@@ -85,11 +85,11 @@ function SessionActivity({ profileData }) {
                 <h3 className="text-gray-900 font-bold text-sm sm:text-base">{t('auth.session_activity', 'Session Activity')}</h3>
                 <div className="flex items-center gap-1.5 shrink-0">
                     <label className="text-xs text-gray-500 font-medium shrink-0">From:</label>
-                    <input 
-                        type="date" 
+                    <input
+                        type="date"
                         value={fromDate}
                         onChange={(e) => setFromDate(e.target.value)}
-                        className="border border-gray-200 rounded-md px-2 py-1 text-xs text-gray-700 outline-none bg-gray-50 focus:border-blue-400 max-w-[130px] sm:max-w-none" 
+                        className="border border-gray-200 rounded-md px-2 py-1 text-xs text-gray-700 outline-none bg-gray-50 focus:border-blue-400 max-w-[130px] sm:max-w-none"
                     />
                 </div>
             </div>

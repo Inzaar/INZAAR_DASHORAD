@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import React, { useState, useEffect } from 'react';
+
 import Sidebar from '@/components/layouts/SideBar';
 import Navbar from '@/components/layouts/NavBar';
 import GradiantButton from '@/components/ui/buttons/GradiantButton';
@@ -49,7 +49,7 @@ const DEPARTMENTS = [
 const STATUSES = ["All", "Pending", "Reviewed", "Contacted", "Accepted", "Rejected"];
 
 const VolunteersPage = () => {
-    const { t } = useTranslation();
+
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
     // Data States
@@ -68,7 +68,7 @@ const VolunteersPage = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
-    const [isStatsLoading, setIsStatsLoading] = useState(false);
+    const [, setIsStatsLoading] = useState(false);
 
     const [searchText, setSearchText] = useState("");
     const [statusFilter, setStatusFilter] = useState("All");
@@ -101,7 +101,7 @@ const VolunteersPage = () => {
     };
 
     // Fetch Volunteers List
-    const fetchVolunteersData = async (page = 1) => {
+    const fetchVolunteersData = React.useCallback(async (page = 1) => {
         setIsLoading(true);
         try {
             const params = {
@@ -125,7 +125,7 @@ const VolunteersPage = () => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [departmentFilter, fromDate, searchText, statusFilter, toDate]);
 
     useEffect(() => {
         fetchStats();
@@ -133,7 +133,7 @@ const VolunteersPage = () => {
 
     useEffect(() => {
         fetchVolunteersData(currentPage);
-    }, [currentPage, statusFilter, departmentFilter]);
+    }, [currentPage, statusFilter, departmentFilter, fetchVolunteersData]);
 
     const handleSearchClick = () => {
         if (currentPage !== 1) {

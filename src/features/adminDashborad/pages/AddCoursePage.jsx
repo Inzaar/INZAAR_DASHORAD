@@ -10,7 +10,7 @@ import ThumbnailCropper from '../components/ThumbnailCropper';
 import SelectContentTypeModal from '../components/SelectContentTypeModal';
 import CreateQuiz from '../components/CreateQuiz';
 import CreateAssignment from '../components/CreateAssignment';
-import { getInstructors } from '@/api/instructor';
+
 import { useUnsavedWarning } from '@/hooks/useUnsavedWarning';
 import UnsavedChangesModal from '@/components/shared/UnsavedChangesModal';
 
@@ -121,7 +121,7 @@ const LectureCard = ({ item, courseThumbnail, onEdit, onDelete, onDeleteResource
     const quizzes = item.quizzes || [];
     const assignments = item.assignments || [];
     const totalActivities = quizzes.length + assignments.length;
-    const showActivitiesViewAll = totalActivities > 2;
+    totalActivities > 2;
 
     // Grab first 2 resources total
     const displayResources = [];
@@ -137,7 +137,7 @@ const LectureCard = ({ item, courseThumbnail, onEdit, onDelete, onDeleteResource
                 lastPart = parts[parts.length - 2]; // Google drive links
             }
             if (lastPart && lastPart.length > 0) return decodeURIComponent(lastPart);
-        } catch (e) { }
+        } catch { /* Optional cached/browser state may be unavailable. */ }
         return fallback;
     };
     for (let i = 0; i < audios.length && count < 2; i++) {
@@ -309,7 +309,7 @@ const LectureActivitiesCard = ({ item, onEditQuiz, onDeleteQuiz, onEditAssignmen
             </div>
 
             <div className="p-4 flex-1 flex flex-col gap-3">
-                {displayActivities.map((act, i) => {
+                {displayActivities.map((act) => {
                     if (act.type === 'quiz') {
                         const quiz = act.data;
                         return (
@@ -399,7 +399,7 @@ const AddCoursePage = () => {
     const [isModalPdfHovered, setIsModalPdfHovered] = useState(false);
     const videoInputRef = useRef(null);
     const location = useLocation();
-    const queryParams = new URLSearchParams(location.search);
+    const queryParams = React.useMemo(() => new URLSearchParams(location.search), [location.search]);
     const isEditMode = queryParams.get('edit') === 'true';
     const editId = queryParams.get('id');
 
@@ -407,7 +407,7 @@ const AddCoursePage = () => {
     const [isThumbnailHovered, setIsThumbnailHovered] = useState(false);
 
     const [certificateUploading, setCertificateUploading] = useState(false);
-    const [certificatePreview, setCertificatePreview] = useState('');
+    const [, setCertificatePreview] = useState('');
     const certificateInputRef = useRef(null);
 
     const [isLectureTypeOpen, setIsLectureTypeOpen] = useState(false);
@@ -573,7 +573,7 @@ const AddCoursePage = () => {
             };
             fetchCourse();
         }
-    }, [isEditMode, editId]);
+    }, [isEditMode, editId, queryParams]);
 
     /* ── Lectures State ── */
     const [courseItems, setCourseItems] = useState([]);
@@ -609,7 +609,7 @@ const AddCoursePage = () => {
 
     const [showLectureCloseWarning, setShowLectureCloseWarning] = useState(false);
 
-    const resetLectureForm = () => {
+    const resetLectureForm = React.useCallback(() => {
         setNewItem({ type: 'Lecture', title: '', videoUrl: '', audioUrl: [], pdfUrl: [], section: '', mediaType: 'Video' });
         setEditingIndex(null);
         setIsAudioUploading(false);
@@ -618,15 +618,15 @@ const AddCoursePage = () => {
         setShowLectureCloseWarning(false);
         setIsLectureTypeOpen(false);
         setIsSectionOpen(false);
-    };
+    }, []);
 
-    const handleAttemptCloseLecture = () => {
+    const handleAttemptCloseLecture = React.useCallback(() => {
         if (isLectureDirty) {
             setShowLectureCloseWarning(true);
         } else {
             resetLectureForm();
         }
-    };
+    }, [isLectureDirty, resetLectureForm]);
 
     React.useEffect(() => {
         if (!isModalOpen) return;
@@ -639,7 +639,7 @@ const AddCoursePage = () => {
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isModalOpen, showLectureCloseWarning, isLectureDirty]);
+    }, [isModalOpen, showLectureCloseWarning, isLectureDirty, handleAttemptCloseLecture]);
 
     const { showModal, handleLeave, handleStay } = useUnsavedWarning(isCourseOrLectureDirty);
 
@@ -780,7 +780,6 @@ const AddCoursePage = () => {
         }
     };
 
-
     const handleSaveItem = () => {
         if (!newItem.title.trim()) {
             setValidationModal({
@@ -809,14 +808,6 @@ const AddCoursePage = () => {
         }
 
         setNewItem({ type: 'Lecture', title: '', videoUrl: '', audioUrl: [], pdfUrl: [], section: '', mediaType: 'Video' });
-        setIsAudioUploading(false);
-        setIsPdfUploading(false);
-        setIsModalOpen(false);
-    };
-
-    const handleCloseModal = () => {
-        setNewItem({ type: 'Lecture', title: '', videoUrl: '', audioUrl: [], pdfUrl: [], section: '', mediaType: 'Video' });
-        setEditingIndex(null);
         setIsAudioUploading(false);
         setIsPdfUploading(false);
         setIsModalOpen(false);
@@ -1112,7 +1103,7 @@ const AddCoursePage = () => {
                 })),
             };
 
-            // Always use createCourseWithLectures for both creation and updates 
+            // Always use createCourseWithLectures for both creation and updates
             // to ensure lectures and their resources (PDF/Audio) are synced correctly.
             await createCourseWithLectures(payload);
 
@@ -1426,7 +1417,7 @@ const AddCoursePage = () => {
                                                                 onChange={e => handleCourseFormChange('certificateCriteria', e.target.value)}
                                                                 className="w-full px-4 py-2.5 border border-gray-200 rounded-lg outline-none focus:border-blue-500 transition-all text-[14px] shadow-sm placeholder:text-gray-300"
                                                             />
-                                                            <p className="mt-2 text-[11px] text-gray-400 font-medium leading-tight">How much course progress is required to unlock certificate</p>
+                                                            <p className="mt-2 text-[11px] text-gray-400 font-medium leading-tight">Complete all required course work and reach this average quiz score to unlock the certificate</p>
                                                         </div>
                                                         <div>
                                                             <label className="block text-[13px] font-bold text-gray-700 mb-2">Unlock Next Lecture (%)</label>
@@ -2446,7 +2437,7 @@ const AddCoursePage = () => {
                                                     let lastPart = parts[parts.length - 1];
                                                     if (lastPart === 'view' && parts.length > 2) lastPart = parts[parts.length - 2];
                                                     if (lastPart && lastPart.length > 0) title = decodeURIComponent(lastPart);
-                                                } catch (e) { }
+                                                } catch { /* Optional cached/browser state may be unavailable. */ }
                                             }
                                             return (
                                                 <div key={`audio-${idx}`} className="flex items-center gap-3 bg-[#f8fafc] rounded-xl px-4 py-3 group/item">
@@ -2477,7 +2468,7 @@ const AddCoursePage = () => {
                                                     let lastPart = parts[parts.length - 1];
                                                     if (lastPart === 'view' && parts.length > 2) lastPart = parts[parts.length - 2];
                                                     if (lastPart && lastPart.length > 0) title = decodeURIComponent(lastPart);
-                                                } catch (e) { }
+                                                } catch { /* Optional cached/browser state may be unavailable. */ }
                                             }
                                             return (
                                                 <div key={`pdf-${idx}`} className="flex items-center gap-3 bg-[#f8fafc] rounded-xl px-4 py-3 group/item">

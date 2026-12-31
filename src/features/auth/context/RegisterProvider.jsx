@@ -1,11 +1,7 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 
-const RegisterContext = createContext();
-
-export const useRegister = () => {
-    return useContext(RegisterContext);
-};
+import { RegisterContext } from "./register-context";
 
 export const RegisterProvider = ({ children }) => {
     const loadInitialState = () => {
@@ -29,7 +25,7 @@ export const RegisterProvider = ({ children }) => {
             educationQualification: '',
             nationality: '',
             permanentAddress: '',
-            city: '', 
+            city: '',
             attendedReligiousCourseDetails: '',
             referralSource: '',
         };

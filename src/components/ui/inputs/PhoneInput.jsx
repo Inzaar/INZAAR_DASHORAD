@@ -80,12 +80,8 @@ function PhoneInput({ value, onChange, name, label = "Phone number", containerCl
         const matched = sortedByCodeLength.find(c => value.startsWith(c.code));
         if (matched) {
           const rest = value.slice(matched.code.length);
-          if (matched.cca2 !== selectedCountry.cca2) {
-            setSelectedCountry(matched);
-          }
-          if (rest !== phoneNumber) {
-            setPhoneNumber(rest);
-          }
+          setSelectedCountry(previous => previous.cca2 === matched.cca2 ? previous : matched);
+          setPhoneNumber(rest);
           if (rest.length > 0) {
             const valid = isValidPhoneNumber(matched.code + rest, matched.cca2) || (rest.length >= 10 && rest.length <= 11);
             setIsValid(valid);
@@ -94,18 +90,16 @@ function PhoneInput({ value, onChange, name, label = "Phone number", containerCl
         }
       }
       const cleanVal = value.replace(/\D/g, '');
-      if (cleanVal !== phoneNumber) {
-        setPhoneNumber(cleanVal);
-      }
+      setPhoneNumber(cleanVal);
       if (cleanVal.length > 0) {
         const valid = isValidPhoneNumber(selectedCountry.code + cleanVal, selectedCountry.cca2) || (cleanVal.length >= 10 && cleanVal.length <= 11);
         setIsValid(valid);
       }
-    } else if (!value && phoneNumber !== '') {
+    } else if (!value) {
       setPhoneNumber('');
       setIsValid(true);
     }
-  }, [value]);
+  }, [value, selectedCountry.code, selectedCountry.cca2]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {

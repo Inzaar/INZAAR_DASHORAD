@@ -20,7 +20,7 @@ const CreateModeratorModal = ({ isOpen, onClose, onSuccess }) => {
         assignedFeatures: []
     });
     const [showPassword, setShowPassword] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [, setIsSubmitting] = useState(false);
     const [formError, setFormError] = useState('');
     const [passwordError, setPasswordError] = useState('');
     const [usernameError, setUsernameError] = useState('');
@@ -147,7 +147,7 @@ const CreateModeratorModal = ({ isOpen, onClose, onSuccess }) => {
             };
             await adminCreateModerator(moderatorData);
             toast.success("Moderator created successfully!");
-            
+
             // Reset state
             setNewModerator({
                 firstname: '',

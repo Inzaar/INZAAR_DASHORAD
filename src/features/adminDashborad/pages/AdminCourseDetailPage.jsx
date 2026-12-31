@@ -12,7 +12,7 @@ import {
 import { useParams, useNavigate } from 'react-router-dom';
 import img from '@/assets/images/course.png';
 import Analytics from '@/features/StudentDashboard/components/Analytics';
-import { getAdminCourseById, deleteCourse, updateCourse } from '@/api/course';
+import { getAdminCourseById, deleteCourse } from '@/api/course';
 import { createBatch, updateBatch, deleteBatch } from '@/api/batch';
 import toast from 'react-hot-toast';
 import DeleteCourseModal from '../components/DeleteCourseModal';
@@ -28,7 +28,7 @@ const AdminCourseDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const [searchType, setSearchType] = useState('NAME');
+
     const [courseData, setCourseData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [isAdminMenuOpen, setIsAdminMenuOpen] = useState(false);
@@ -62,7 +62,7 @@ const AdminCourseDetailPage = () => {
             try {
                 const res = await getAdminCourseById(id);
                 setCourseData(res?.data?.data);
-            } catch (err) {
+            } catch {
                 toast.error('Failed to fetch course details');
             } finally {
                 setLoading(false);
@@ -70,17 +70,6 @@ const AdminCourseDetailPage = () => {
         };
         fetchCourseData();
     }, [id]);
-
-    const handleStatusChange = async (newStatus) => {
-        try {
-            await updateCourse(id, { status: newStatus });
-            const displayStatus = newStatus === 'published' ? 'Active' : newStatus;
-            toast.success(`Course status updated to ${displayStatus}`);
-            setCourseData(prev => ({ ...prev, status: newStatus }));
-        } catch (error) {
-            toast.error(error.response?.data?.message || 'Failed to update status');
-        }
-    };
 
     const [batchToEdit, setBatchToEdit] = useState(null);
     const [batchToDelete, setBatchToDelete] = useState(null);
@@ -174,13 +163,6 @@ const AdminCourseDetailPage = () => {
     // --- Mock Data ---
 
     // Total Enrollments Mini Bar Chart Data
-    const miniBarData = [
-        { name: '1', value: 10 },
-        { name: '2', value: 30 },
-        { name: '3', value: 20 },
-        { name: '4', value: 40 },
-        { name: '5', value: 30 },
-    ];
 
     const lectures = courseData?.lectures || [];
 
@@ -405,7 +387,6 @@ const AdminCourseDetailPage = () => {
                                                 Type: {lecture.type || 'Video'}
                                             </p>
 
-
                                             <GradiantButton
                                                 onClick={() => {
                                                     const returnPath = encodeURIComponent(`/admin-course-view/${id}`);
@@ -468,8 +449,8 @@ const AdminCourseDetailPage = () => {
                                                                 const words = rawTitle.trim().split(/\s+/);
                                                                 const displayTitle = words.length > 2 ? `${words.slice(0, 2).join(' ')}...` : rawTitle;
                                                                 return (
-                                                                    <span 
-                                                                        key={idx} 
+                                                                    <span
+                                                                        key={idx}
                                                                         title={rawTitle}
                                                                         className="text-[11px] text-blue-500 underline cursor-pointer hover:text-blue-700 block max-w-[150px] truncate mx-auto"
                                                                     >

@@ -6,7 +6,7 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { useTranslation } from 'react-i18next';
 
 function Pagination({
@@ -140,7 +140,7 @@ export function CustomPagination({ currentPage, totalPages, onPageChange, classN
       }
     } else {
       pages.push(1);
-      
+
       let startPage = Math.max(2, currentPage - 1);
       let endPage = Math.min(totalPages - 1, currentPage + 1);
 

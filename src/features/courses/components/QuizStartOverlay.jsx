@@ -3,7 +3,11 @@ import { GraduationCap } from 'lucide-react';
 import GradiantButton from '@/components/ui/buttons/GradiantButton';
 import instructorImg from '@/assets/images/instructor.png';
 
-const QuizStartOverlay = ({ lecture, courseData, onStart, isAdminView }) => {
+const QuizStartOverlay = ({
+  lecture,
+  onStart,
+  isAdminView
+}) => {
     // Determine the instructor image (can be from courseData if available)
     const instructorImage = instructorImg;
 

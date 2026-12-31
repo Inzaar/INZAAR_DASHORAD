@@ -5,13 +5,13 @@ import Navbar from '@/components/layouts/NavBar';
 import StatusTable from '@/components/ui/statusTable/StatusTable';
 import Analytics from '../components/Analytics';
 import EnrolledCourse from '../components/EnrolledCourse';
-import { useNavigate } from 'react-router-dom';
+
 import { getUserProfile } from '@/api/dashboards';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
 
 const EnrolledCourses = () => {
-    const navigate = useNavigate();
+
     const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
     const [userCourses, setUserCourses] = React.useState(null);
     const [loading, setLoading] = React.useState(true);
@@ -39,7 +39,7 @@ const EnrolledCourses = () => {
             }
         }
         fetchUserCourses();
-    }, [])
+    }, [user?.role])
 
     const enrolledCoursesList = userCourses?.enrolledCourses || [];
     const totalCompleted = enrolledCoursesList.reduce((sum, course) => sum + Math.min(course.completedLecturesCount || course.completedLectures || 0, course.totalLectures || 0), 0);

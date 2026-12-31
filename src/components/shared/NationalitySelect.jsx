@@ -8,13 +8,12 @@ const NationalitySelect = ({
   onChange,
   name = 'Nationality',
   label,
-  required = false,
   placeholder,
   className = '',
   containerClassName = 'w-full',
   labelClassName = 'text-[#18181B] text-[16px]',
   disabled = false,
-  error = false,
+  error = false
 }) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);

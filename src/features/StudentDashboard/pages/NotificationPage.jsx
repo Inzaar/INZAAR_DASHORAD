@@ -1,3 +1,4 @@
+import { notificationTarget } from '@/lib/notificationNavigation';
 import InboxTools from '@/components/shared/notification/InboxTools';
 import Navbar from '@/components/layouts/NavBar';
 import Sidebar from '@/components/layouts/SideBar';
@@ -73,10 +74,10 @@ const NotificationPage = () => {
     const translateMessage = (msg) => {
         if (!msg) return "";
         const cleanMsg = msg.trim().replace(/\s+/g, ' ');
-        
+
         const courseMatch = cleanMsg.match(/^A new course "(.*?)" has been launched, check out now!$/i);
         if (courseMatch) return t("course_launched_msg", { courseName: t(courseMatch[1], courseMatch[1]), defaultValue: cleanMsg });
-        
+
         const eventMatch = cleanMsg.match(/^There is a new event "(.*?)" happening, check it out!$/i);
         if (eventMatch) return t("event_happening_msg", { eventName: t(eventMatch[1], eventMatch[1]), defaultValue: cleanMsg });
 
@@ -91,7 +92,7 @@ const NotificationPage = () => {
 
         const cancelMatch = cleanMsg.match(/^"(.*?)" has been canceled!$/i);
         if (cancelMatch) return t("event_canceled", { eventName: t(cancelMatch[1], cancelMatch[1]), defaultValue: cleanMsg });
-        
+
         return t(cleanMsg, msg);
     };
 
@@ -137,20 +138,9 @@ const NotificationPage = () => {
     };
 
     const handleNotificationClick = async (notification) => {
-        try {
-            if (notification.isUnread) {
-                await markAsRead(notification.id);
-            }
-
-            if (notification.title !== "Welcome Aboard" && notification.link) {
-                navigate(notification.link);
-            }
-        } catch (error) {
-            console.error("Error marking notification as read:", error);
-            if (notification.title !== "Welcome Aboard" && notification.link) {
-                navigate(notification.link);
-            }
-        }
+        if (notification.isUnread) await markAsRead(notification.id);
+        const target = notificationTarget(notification.link, user);
+        if (notification.title !== 'Welcome Aboard' && target) navigate(target);
     };
 
     return (

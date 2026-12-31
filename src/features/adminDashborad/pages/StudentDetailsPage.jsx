@@ -22,7 +22,7 @@ const StudentDetailsPage = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const { id } = useParams();
     const [profileData, setProfileData] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [, setLoading] = useState(true);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const tabParam = searchParams.get('tab');
@@ -32,6 +32,10 @@ const StudentDetailsPage = () => {
         }
         return 'Profile';
     });
+    useEffect(() => {
+        if (tabParam && ['Profile','Performance','Courses','Certificates','Submissions'].includes(tabParam)) setActiveTab(tabParam);
+        else if (searchParams.get('courseId') && searchParams.get('lectureId')) setActiveTab('Courses');
+    }, [tabParam, searchParams]);
     const { user } = useAuth();
     useEffect(() => {
         setActiveTab(tabParam && ['Profile','Performance','Courses','Certificates','Submissions'].includes(tabParam) ? tabParam : 'Profile');

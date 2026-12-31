@@ -51,7 +51,7 @@ function ModeratorRoll({ profileData, type = 'moderator', pendingProfileImage, s
   const isStudent = type === 'student';
   const assignedBatches = profileData?.assignedBatches || [];
   const fileInputRef = useRef(null);
-  const getDummyImg = () => (user?.gender || '').toLowerCase() === 'female' ? defaultFemaleImg : defaultMaleImg;
+  const getDummyImg = React.useCallback(() => (user?.gender || '').toLowerCase() === 'female' ? defaultFemaleImg : defaultMaleImg, [user?.gender]);
 
   const [currentImage, setCurrentImage] = useState(getDummyImg());
   const [showCropModal, setShowCropModal] = useState(false);
@@ -61,7 +61,7 @@ function ModeratorRoll({ profileData, type = 'moderator', pendingProfileImage, s
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
   const [isCropping, setIsCropping] = useState(false);
 
-  const resolveImageUrl = (url) => {
+  const resolveImageUrl = React.useCallback((url) => {
     if (!url) return getDummyImg();
     if (url.startsWith('blob:') || url.startsWith('data:')) return url;
     if (url.includes('localhost:8000/uploads')) {
@@ -71,7 +71,7 @@ function ModeratorRoll({ profileData, type = 'moderator', pendingProfileImage, s
       return `https://inzaar.duckdns.org${url}`;
     }
     return url;
-  };
+  }, [getDummyImg]);
 
   useEffect(() => {
     if (pendingProfileImage) {
@@ -83,7 +83,7 @@ function ModeratorRoll({ profileData, type = 'moderator', pendingProfileImage, s
     } else {
       setCurrentImage(getDummyImg());
     }
-  }, [user?.profileImageUrl, pendingProfileImage, user?.gender]);
+  }, [user?.profileImageUrl, pendingProfileImage, user?.gender, resolveImageUrl, getDummyImg]);
 
   // Build batch-course pairs from API
   const batchCoursePairs = assignedBatches
@@ -245,7 +245,7 @@ function ModeratorRoll({ profileData, type = 'moderator', pendingProfileImage, s
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
-            
+
             <div className="relative w-full h-[300px] bg-gray-900">
               <Cropper
                 image={cropImageSrc}
@@ -259,7 +259,7 @@ function ModeratorRoll({ profileData, type = 'moderator', pendingProfileImage, s
                 onZoomChange={setZoom}
               />
             </div>
-            
+
             <div className="p-4 bg-gray-50 flex flex-col gap-4">
               <div className="flex items-center gap-3">
                 <span className="text-xs font-bold text-gray-500">Zoom</span>
@@ -274,15 +274,15 @@ function ModeratorRoll({ profileData, type = 'moderator', pendingProfileImage, s
                   className="flex-1 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                 />
               </div>
-              
+
               <div className="flex justify-end gap-2">
-                <button 
+                <button
                   onClick={() => setShowCropModal(false)}
                   className="px-4 py-2 text-sm font-bold text-gray-600 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   onClick={handleCropSave}
                   disabled={isCropping}
                   className="px-5 py-2 text-sm font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"

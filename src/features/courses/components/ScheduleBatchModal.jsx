@@ -6,38 +6,7 @@ import { toast } from "react-hot-toast";
  * Calculates end date (YYYY-MM-DD) based on start date and course duration string.
  * Supports e.g. "4 Weeks", "8 Weeks", "12 Weeks", "6 Months", "60 Days".
  */
-export const calculateEndDateFromDuration = (startDateStr, durationStr) => {
-    if (!startDateStr || !durationStr) return "";
-
-    const parts = String(startDateStr).split("T")[0].split("-").map(Number);
-    if (parts.length !== 3 || parts.some(isNaN)) return "";
-    const [year, month, day] = parts;
-    const date = new Date(year, month - 1, day);
-    if (isNaN(date.getTime())) return "";
-
-    const match = String(durationStr).trim().match(/^(\d+)\s*(week|month|day|yr|year)?/i);
-    if (!match) return "";
-
-    const value = parseInt(match[1], 10);
-    const unit = (match[2] || "week").toLowerCase();
-
-    if (unit.startsWith("week")) {
-        date.setDate(date.getDate() + value * 7);
-    } else if (unit.startsWith("month")) {
-        date.setMonth(date.getMonth() + value);
-    } else if (unit.startsWith("day")) {
-        date.setDate(date.getDate() + value);
-    } else if (unit.startsWith("year") || unit.startsWith("yr")) {
-        date.setFullYear(date.getFullYear() + value);
-    } else {
-        date.setDate(date.getDate() + value * 7);
-    }
-
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-};
+import { calculateEndDateFromDuration } from "@/lib/batchDates";
 
 const ScheduleBatchModal = ({ isOpen, onClose, onSchedule, loading, initialData, courseDuration, courseBatchStrength }) => {
     const [name, setName] = useState("");
@@ -64,7 +33,7 @@ const ScheduleBatchModal = ({ isOpen, onClose, onSchedule, loading, initialData,
             setName(initialData?.name || "");
             // Extract the date part (YYYY-MM-DD) if it's a full ISO string
             const formatDate = (dateStr) => dateStr ? dateStr.split("T")[0] : "";
-            
+
             const initialStart = formatDate(initialData?.startDate);
             const initialEnd = formatDate(initialData?.endDate);
 
@@ -215,7 +184,7 @@ const ScheduleBatchModal = ({ isOpen, onClose, onSchedule, loading, initialData,
                         <X size={20} />
                     </button>
                 </div>
-                
+
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Batch Name</label>
