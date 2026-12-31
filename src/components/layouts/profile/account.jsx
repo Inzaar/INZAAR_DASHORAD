@@ -70,14 +70,15 @@ const AccountSkeleton = () => {
 };
 
 function Account({ setUserPayload, userPayload, userInfo, errors, isLoading = false }) {
-    if (isLoading) {
-        return <AccountSkeleton />;
-    }
     const [showCropper, setShowCropper] = useState(false);
     const [cropSrc, setCropSrc] = useState('');
     const [isUploading, setIsUploading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const { t } = useTranslation();
+
+    if (isLoading) {
+        return <AccountSkeleton />;
+    }
 
     const handleFileChange = (e) => {
         const file = e.target.files?.[0];
@@ -134,12 +135,12 @@ function Account({ setUserPayload, userPayload, userInfo, errors, isLoading = fa
                         {/* lastname */}
                         <div className="w-full min-[600px]:w-1/2 gap-1.5 sm:gap-2 flex flex-col">
                             <label className="font-semibold text-xs sm:text-sm text-gray-700">{t('last_name', 'Last name')}</label>
-                            <input 
-                                type="text" 
-                                value={userPayload?.lastname || ''} 
-                                onChange={(e) => setUserPayload({ ...userPayload, lastname: e.target.value })} 
-                                placeholder={t('enter_last_name', 'Enter last name')} 
-                                className={`w-full h-[46px] sm:h-[52px] rounded-lg px-3.5 sm:px-4 text-xs sm:text-sm border transition-colors ${errors?.lastname ? 'border-red-500 bg-red-50' : 'border-[#E4E4E7] focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20'}`} 
+                            <input
+                                type="text"
+                                value={userPayload?.lastname || ''}
+                                onChange={(e) => setUserPayload({ ...userPayload, lastname: e.target.value })}
+                                placeholder={t('enter_last_name', 'Enter last name')}
+                                className={`w-full h-[46px] sm:h-[52px] rounded-lg px-3.5 sm:px-4 text-xs sm:text-sm border transition-colors ${errors?.lastname ? 'border-red-500 bg-red-50' : 'border-[#E4E4E7] focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20'}`}
                             />
                             {errors?.lastname && <p className="text-red-500 text-xs mt-0.5">{errors.lastname}</p>}
                         </div>
@@ -148,12 +149,12 @@ function Account({ setUserPayload, userPayload, userInfo, errors, isLoading = fa
                     {/* email */}
                     <div className="w-full gap-1.5 sm:gap-2 flex flex-col">
                         <label className="font-semibold text-xs sm:text-sm text-gray-700">{t('email_required', 'Email*')}</label>
-                        <input 
-                            type="email" 
-                            value={userPayload?.email || ''} 
-                            onChange={(e) => setUserPayload({ ...userPayload, email: e.target.value.toLowerCase() })} 
-                            placeholder={t('enter_email', 'Enter email address')} 
-                            className={`w-full h-[46px] sm:h-[52px] rounded-lg px-3.5 sm:px-4 text-xs sm:text-sm border transition-colors ${errors?.email ? 'border-red-500 bg-red-50' : 'border-[#E4E4E7] focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20'}`} 
+                        <input
+                            type="email"
+                            value={userPayload?.email || ''}
+                            onChange={(e) => setUserPayload({ ...userPayload, email: e.target.value.toLowerCase() })}
+                            placeholder={t('enter_email', 'Enter email address')}
+                            className={`w-full h-[46px] sm:h-[52px] rounded-lg px-3.5 sm:px-4 text-xs sm:text-sm border transition-colors ${errors?.email ? 'border-red-500 bg-red-50' : 'border-[#E4E4E7] focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20'}`}
                         />
                         {errors?.email && <p className="text-red-500 text-xs mt-0.5">{errors.email}</p>}
                     </div>
@@ -163,12 +164,12 @@ function Account({ setUserPayload, userPayload, userInfo, errors, isLoading = fa
                         <div className="w-full min-[1218px]:w-1/2 gap-1.5 sm:gap-2 flex flex-col">
                             <label className="font-semibold text-xs sm:text-sm text-gray-700">{t('password_required', 'Password*')}</label>
                             <div className="relative w-full">
-                                <input 
-                                    type={showPassword ? "text" : "password"} 
+                                <input
+                                    type={showPassword ? "text" : "password"}
                                     value={(userPayload?.password && userPayload.password.length > 40) ? '' : (userPayload?.password || '')}
                                     onChange={(e) => setUserPayload({ ...userPayload, password: e.target.value })}
                                     placeholder={t('leave_blank_to_keep', 'Leave blank to keep unchanged')}
-                                    className={`w-full h-[46px] sm:h-[52px] rounded-lg px-3.5 sm:px-4 pr-10 text-xs sm:text-sm border transition-colors ${errors?.password ? 'border-red-500 bg-red-50' : 'border-[#E4E4E7] focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20'}`} 
+                                    className={`w-full h-[46px] sm:h-[52px] rounded-lg px-3.5 sm:px-4 pr-10 text-xs sm:text-sm border transition-colors ${errors?.password ? 'border-red-500 bg-red-50' : 'border-[#E4E4E7] focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20'}`}
                                     autoComplete="new-password"
                                 />
                                 <button
@@ -198,12 +199,12 @@ function Account({ setUserPayload, userPayload, userInfo, errors, isLoading = fa
                     {/* city town */}
                     <div className="w-full gap-1.5 sm:gap-2 flex flex-col">
                         <label className="font-semibold text-xs sm:text-sm text-gray-700">{t('city_town', 'City town')}</label>
-                        <input 
-                            type="text" 
-                            value={userPayload?.city || ''} 
-                            onChange={(e) => setUserPayload({ ...userPayload, city: e.target.value })} 
-                            placeholder={t('enter_city', 'Enter your city')} 
-                            className="w-full h-[46px] sm:h-[52px] rounded-lg px-3.5 sm:px-4 text-xs sm:text-sm border border-[#E4E4E7] focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-colors" 
+                        <input
+                            type="text"
+                            value={userPayload?.city || ''}
+                            onChange={(e) => setUserPayload({ ...userPayload, city: e.target.value })}
+                            placeholder={t('enter_city', 'Enter your city')}
+                            className="w-full h-[46px] sm:h-[52px] rounded-lg px-3.5 sm:px-4 text-xs sm:text-sm border border-[#E4E4E7] focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-colors"
                         />
                     </div>
                 </div>

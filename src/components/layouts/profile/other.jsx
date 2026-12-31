@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import EducationalQualificationInput from "@/components/shared/EducationalQualificationInput";
 import NationalitySelect from "@/components/shared/NationalitySelect";
 
-
 const OtherSkeleton = () => {
     return (
         <div className="w-full p-[24px] rounded-[12px] bg-[#FFFFFF] border border-[#E2E8F0] flex flex-col gap-5 animate-pulse">
@@ -54,11 +53,13 @@ const OtherSkeleton = () => {
     );
 };
 
-function Other({ setUserPayload, userPayload, userInfo, errors, isLoading = false }) {
-    if (isLoading) {
-        return <OtherSkeleton />;
-    }
+function Other({
+  setUserPayload,
+  userPayload,
+  isLoading = false
+}) {
     const { t } = useTranslation();
+    if (isLoading) return <OtherSkeleton />;
     return (
         <div className="w-full p-4 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm">
             <div className="w-full flex flex-col gap-3.5 sm:gap-5">

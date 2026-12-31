@@ -28,7 +28,7 @@ const ModeratorDetails = () => {
   const { state } = useLocation();
   const { user } = useAuth();
   const [profileData, setProfileData] = useState(state?.moderator ? { user: state.moderator } : null);
-  const [loading, setLoading] = useState(!state?.moderator);
+  const [, setLoading] = useState(!state?.moderator);
   const [open, setOpen] = useState(false);
   const [profileButton, setProfileButton] = useState('Profile');
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
@@ -69,10 +69,6 @@ const ModeratorDetails = () => {
       fetchProfileData();
     }
   }, [id]);
-
-  const handleprofilebutton = (e) => {
-    setProfileButton(e.target.value);
-  };
 
   const fetchProfileData = async () => {
     try {
@@ -146,8 +142,6 @@ const ModeratorDetails = () => {
   if (!user) {
     navigate("/login");
   }
-
-
 
   return (
     <div className="h-screen w-screen flex items-center justify-center">

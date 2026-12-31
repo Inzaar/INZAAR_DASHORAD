@@ -17,10 +17,11 @@ export function Calendar18() {
     const params=new URLSearchParams(window.location.search);
     const dateParam=params.get("date");
     const [date, setDate] = React.useState(()=>dateParam && Number.isFinite(Date.parse(dateParam))?new Date(dateParam+"T12:00:00"):undefined)
+    const eventId=params.get("eventId");
     const calendar=React.useRef(null);
     React.useEffect(()=>{
-        if(params.has("eventId")&&calendar.current?.offsetWidth) calendar.current.scrollIntoView({block:"center"});
-    },[])
+        if(eventId&&calendar.current?.offsetWidth) calendar.current.scrollIntoView({block:"center"});
+    },[eventId])
     const [events, setEvents] = React.useState([])
 
     React.useEffect(() => {

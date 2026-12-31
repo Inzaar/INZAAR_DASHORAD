@@ -1,11 +1,7 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import axiosInstance from '../api/axiosInstance';
 
-const AuthContext = createContext();
-
-export const useAuth = () => {
-    return useContext(AuthContext);
-};
+import { AuthContext } from "./auth-context";
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
@@ -110,7 +106,7 @@ export const AuthProvider = ({ children }) => {
         });
 
         // Notify backend to clear httpOnly cookie
-        try { await axiosInstance.post('/users/logout'); } catch (_) { }
+        try { await axiosInstance.post('/users/logout'); } catch { /* Local logout is complete even when the endpoint is unavailable. */ }
 
         // Redirect directly to landing page root (not /app/login) using replace
         if (redirectUrl) {

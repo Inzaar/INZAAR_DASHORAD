@@ -12,7 +12,7 @@ import CoursesPage from '../../../../assets/images/coursespage.jpg';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { getStudentCourseStats } from '@/api/user';
 import { getComments, createComment, updateComment, deleteComment, reactToComment } from '@/api/comments';
-
+import { commentDate } from '@/lib/commentDate';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 
@@ -26,19 +26,22 @@ const StudentCourseDashboard = ({ profileData }) => {
 
     const location = useLocation();
     const searchParams = new URLSearchParams(location.search);
-    const targetCourseId = searchParams.get("courseId");
-    const targetEnrollmentId = targetCourseId ? enrolledCourses.find(c => {
-        const cId = c.courseId?._id || c.courseId?.id || c.courseId || c.course?._id || c.course?.id || c.course || c.id || c._id;
-        return cId === targetCourseId || c.id === targetCourseId || c._id === targetCourseId;
-    })?.id : null;
-    const targetLectureId = searchParams.get("lectureId");
-
-    // Default to the target enrollment or first course if available
-    const [selectedEnrollmentId, setSelectedEnrollmentId] = useState(searchParams.get("enrollmentId") || targetEnrollmentId || enrolledCourses[0]?.id || "");
+    const targetCourseId = searchParams.get('courseId');
+    const targetLectureId = searchParams.get('lectureId');
+    const targetCommentId = searchParams.get('commentId');
+    const explicitEnrollmentId = searchParams.get('enrollmentId');
+    const targetBatchId = searchParams.get('batchId');
+    const courseMatches = enrolledCourses.filter(course => String(course.courseId?._id || course.courseId || course.course?._id || course.course || course.id) === targetCourseId);
+    const targetEnrollmentId = explicitEnrollmentId || (targetBatchId
+        ? courseMatches.find(course => String(course.batchId?._id || course.batchId) === targetBatchId)?.id
+        : courseMatches.length === 1 ? courseMatches[0].id : null);
+    const ambiguousTarget = !!targetLectureId && !targetEnrollmentId && courseMatches.length > 1;
+    const [selectedEnrollmentId, setSelectedEnrollmentId] = useState(targetEnrollmentId || (ambiguousTarget ? '' : enrolledCourses[0]?.id || ''));
+    const openedTarget = useRef('');
+    const courseRequest = useRef(0);
+    const loadedEnrollment = useRef('');
+    const commentRequest = useRef(0);
     const [selectedCourseData, setSelectedCourseData] = useState(null);
-    const [loadedEnrollmentId, setLoadedEnrollmentId] = useState("");
-    const statsRequest = useRef(0);
-    const openedChat = useRef("");
     const commentsRequest = useRef(0);
     const targetEnrollmentParam = searchParams.get("enrollmentId");
     useEffect(() => {
@@ -52,6 +55,7 @@ const StudentCourseDashboard = ({ profileData }) => {
     const [isCommentsModalOpen, setIsCommentsModalOpen] = useState(false);
     const [selectedLectureForComments, setSelectedLectureForComments] = useState(null);
     const [lectureComments, setLectureComments] = useState([]);
+    const [legacyCommentsOmitted, setLegacyCommentsOmitted] = useState(false);
     const [lastViewedCommentsTime, setLastViewedCommentsTime] = useState(null);
     const [loadingComments, setLoadingComments] = useState(false);
     const [newCommentText, setNewCommentText] = useState("");
@@ -90,7 +94,7 @@ const StudentCourseDashboard = ({ profileData }) => {
                 setEditingCommentId(null);
                 setEditingText("");
             }
-        } catch (error) {
+        } catch {
             toast.error("Failed to update comment");
         }
     };
@@ -141,7 +145,7 @@ const StudentCourseDashboard = ({ profileData }) => {
                 setLectureComments(prev => prev.map(c => c._id === commentId ? res.data.data : c));
             }
             setActiveReactionPopup(null);
-        } catch (error) {
+        } catch {
             toast.error("Failed to add reaction");
         }
     };
@@ -154,7 +158,7 @@ const StudentCourseDashboard = ({ profileData }) => {
                 return;
             }
             try {
-                const res = await createComment({ lectureId, enrollmentId:selectedEnrollmentId, studentId: userId, content: newCommentText });
+                const res = await createComment({ lectureId, studentId: userId, enrollmentId: selectedEnrollmentId, content: newCommentText });
                 if (res?.data?.data) {
                     setLectureComments([...lectureComments, res.data.data]);
                     setNewCommentText("");
@@ -169,16 +173,19 @@ const StudentCourseDashboard = ({ profileData }) => {
         }
     };
 
-    const handleViewComments = async (lecture) => {
-        const request = ++commentsRequest.current;
-        setLectureComments([]);
+    const handleViewComments = React.useCallback(async (lecture) => {
+        const request = ++commentRequest.current;
         setSelectedLectureForComments(lecture);
         setIsCommentsModalOpen(true);
         setLoadingComments(true);
+        setLectureComments([]);
+        setLegacyCommentsOmitted(false);
         try {
-            const res = await getComments(lecture.id, userId,selectedEnrollmentId);
-            if (request === commentsRequest.current && res?.data?.data) {
+            const res = await getComments(lecture.id || lecture._id, userId, selectedEnrollmentId);
+            if (res?.data?.data) {
+                if (request !== commentRequest.current) return;
                 const comments = res.data.data;
+                setLegacyCommentsOmitted(!!res.data.legacyCommentsOmitted);
                 setLectureComments(comments);
 
                 // Track last viewed time for unread messages style
@@ -196,50 +203,56 @@ const StudentCourseDashboard = ({ profileData }) => {
             console.error("Error fetching comments:", error);
             if(request === commentsRequest.current)setLectureComments([]);
         } finally {
-            if(request === commentsRequest.current)setLoadingComments(false);
+            if (request === commentRequest.current) setLoadingComments(false);
         }
-    };
+    }, [selectedEnrollmentId, userId]);
 
+    const firstEnrollmentId = enrolledCourses[0]?.id || '';
     useEffect(() => {
-        if (!selectedEnrollmentId && enrolledCourses.length > 0) {
-            // Re-evaluate targetEnrollmentId in case enrolledCourses loaded after initial render
-            const targetCourseId = new URLSearchParams(window.location.search).get("courseId");
-            const targetId = targetCourseId ? enrolledCourses.find(c => {
-                const cId = c.courseId?._id || c.courseId?.id || c.courseId || c.course?._id || c.course?.id || c.course || c.id || c._id;
-                return cId === targetCourseId || c.id === targetCourseId || c._id === targetCourseId;
-            })?.id : null;
-
-            setSelectedEnrollmentId(targetId || enrolledCourses[0].id);
-        }
-    }, [enrolledCourses, selectedEnrollmentId]);
+        setSelectedEnrollmentId(current => targetEnrollmentId || (ambiguousTarget ? '' : current || firstEnrollmentId));
+    }, [targetEnrollmentId, firstEnrollmentId, ambiguousTarget]);
 
     useEffect(() => {
         if (!userId || !selectedEnrollmentId) return;
-        const request = ++statsRequest.current;
+        const request = ++courseRequest.current;
+        let cancelled = false;
+        const pendingComments = commentRequest;
+        loadedEnrollment.current = '';
+        commentRequest.current++;
+        setIsCommentsModalOpen(false);
+        setLectureComments([]);
+        setNewCommentText('');
+        setCurrentPage(1);
         setLoading(true);
         setSelectedCourseData(null);
-        setLoadedEnrollmentId("");
         getStudentCourseStats(userId, selectedEnrollmentId).then(res => {
-            if (request !== statsRequest.current) return;
-            setSelectedCourseData(res?.data || null);
-            setLoadedEnrollmentId(selectedEnrollmentId);
-        }).catch(error => console.error("Error fetching course stats:", error))
-          .finally(() => { if(request === statsRequest.current)setLoading(false); });
-        return () => { statsRequest.current++; commentsRequest.current++; };
+            if (!cancelled && request === courseRequest.current) {
+                loadedEnrollment.current = selectedEnrollmentId;
+                setSelectedCourseData(res.data);
+            }
+        }).catch(error => toast.error(error.response?.data?.message || 'Could not load this enrollment'))
+          .finally(() => { if (request === courseRequest.current) setLoading(false); });
+        return () => { cancelled = true; pendingComments.current++; };
     }, [userId, selectedEnrollmentId]);
 
     useEffect(() => {
-        const targetKey = [location.key, userId, selectedEnrollmentId, targetLectureId].join(":");
-        if (!targetLectureId || !selectedCourseData || loadedEnrollmentId !== selectedEnrollmentId ||
-            (targetEnrollmentParam && targetEnrollmentParam !== selectedEnrollmentId) || openedChat.current === targetKey) return;
-        const lecture = (selectedCourseData.lectures || []).find(l => String(l.id || l._id) === targetLectureId);
-        if (lecture) {
-            openedChat.current = targetKey;
-            handleViewComments({...lecture, type:"Lecture", id:lecture.id || lecture._id});
-        }
-    }, [location.key, userId, selectedEnrollmentId, targetLectureId, targetEnrollmentParam, selectedCourseData, loadedEnrollmentId]);
+        const key = [userId,selectedEnrollmentId,targetLectureId,targetCommentId].join(':');
+        if (!targetLectureId || !selectedCourseData || loadedEnrollment.current !== selectedEnrollmentId || openedTarget.current === key) return;
+        if (targetEnrollmentId && String(selectedEnrollmentId) !== String(targetEnrollmentId)) return;
+        const lecture = (selectedCourseData.lectures || []).find(item => String(item.id || item._id) === targetLectureId);
+        if (lecture) { openedTarget.current = key; handleViewComments({...lecture,id:lecture.id || lecture._id}); }
+    }, [userId, selectedEnrollmentId, selectedCourseData, targetLectureId, targetCommentId, targetEnrollmentId, handleViewComments]);
 
-    const currentCourse = enrolledCourses.find(c => c.id === selectedEnrollmentId) || enrolledCourses[0] || {};
+    useEffect(() => {
+        if (!isCommentsModalOpen || !targetCommentId || !lectureComments.some(item => item._id === targetCommentId)) return;
+        const frame = requestAnimationFrame(() => {
+            const node = document.getElementById('staff-comment-' + targetCommentId);
+            if (node) { node.scrollIntoView({block:'center'}); node.focus({preventScroll:true}); }
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [isCommentsModalOpen, lectureComments, targetCommentId]);
+
+    const currentCourse = enrolledCourses.find(c => c.id === selectedEnrollmentId) || (ambiguousTarget ? {} : enrolledCourses[0]) || {};
     const stats = selectedCourseData?.stats || {
         progress: "0%",
         quizScore: "0%",
@@ -260,11 +273,6 @@ const StudentCourseDashboard = ({ profileData }) => {
     const displayLecturesCompleted = lectures.length > 0
         ? Math.min(Number(stats.lecturesCompleted) || 0, lectures.length)
         : (Number(stats.lecturesCompleted) || 0);
-    const overviewStats = [
-        { label: "Quiz Score", value: stats.quizScore, color: "emerald", labelColor: "text-emerald-500", dotColor: "bg-emerald-500", lineColor: "bg-emerald-400" },
-        { label: "lecture Completed", value: displayLecturesCompleted.toString(), color: "blue", labelColor: "text-blue-600", dotColor: "bg-blue-600", lineColor: "bg-blue-500" },
-        { label: "Time Spent Last week", value: stats.timeSpent, color: "purple", labelColor: "text-violet-500", dotColor: "bg-violet-500", lineColor: "bg-violet-400" }
-    ];
 
     const userCoursesData = {
         hoursSpent: selectedCourseData?.hoursSpent || { sun: 0, mon: 0, tue: 0, wed: 0, thu: 0, fri: 0, sat: 0 },
@@ -560,6 +568,7 @@ const StudentCourseDashboard = ({ profileData }) => {
                                 <>
                                     <div>
                                         <h3 className="text-xl font-bold text-gray-900">Lecture Comments</h3>
+                                        {legacyCommentsOmitted && <p className="text-xs text-amber-700">Older messages could not be matched to this batch. Contact support if you need the previous conversation.</p>}
                                         <p className="text-sm text-gray-500 mt-1">{selectedLectureForComments?.title}</p>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -621,7 +630,7 @@ const StudentCourseDashboard = ({ profileData }) => {
                                                             {isSelected ? <CheckSquare size={20} className="text-blue-600" /> : <Square size={20} />}
                                                         </button>
                                                     )}
-                                                    <div className={cn("flex flex-col max-w-[90%]", !isMe ? "items-start" : "items-end")}>
+                                                    <div id={"staff-comment-" + comment._id} tabIndex={-1} data-comment-id={comment._id} className={cn("flex flex-col max-w-[90%]", !isMe ? "items-start" : "items-end")}>
                                                         <div className="flex items-center gap-2 mb-1">
                                                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                                 {(!isSelectionMode && isMe) && (
@@ -659,7 +668,7 @@ const StudentCourseDashboard = ({ profileData }) => {
                                                                     {!isStudent && <span className="text-[9px] font-bold uppercase bg-white/20 px-2 py-0.5 rounded-full ml-2">{comment.senderId?.role}</span>}
                                                                     {isStudent && <span className="text-[9px] font-bold uppercase bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full ml-2">Student</span>}
                                                                 </span>
-                                                                <span className="text-[10px] opacity-70 font-medium whitespace-nowrap">{new Date(comment.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                                <span className="text-[10px] opacity-70 font-medium whitespace-nowrap">{commentDate(comment.createdAt)}</span>
                                                             </div>
 
                                                             {editingCommentId === comment._id ? (

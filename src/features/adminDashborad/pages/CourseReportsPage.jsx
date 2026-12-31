@@ -99,7 +99,7 @@ const CourseReportsPage = () => {
             fetchReport(1);
         }, 300);
         return () => clearTimeout(timer);
-    }, [tableSearch]);
+    }, [fetchReport, tableSearch]);
 
     const handleStatusChange = (val) => {
         setFilterStatus(val);
@@ -194,22 +194,6 @@ const CourseReportsPage = () => {
         const d = new Date(dateStr);
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         return `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`;
-    };
-
-    const getPageNumbers = () => {
-        const pages = [];
-        const total = pagination.totalPages;
-        const current = pagination.page;
-        if (total <= 5) {
-            for (let i = 1; i <= total; i++) pages.push(i);
-        } else {
-            pages.push(1);
-            if (current > 3) pages.push('...');
-            for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
-            if (current < total - 2) pages.push('...');
-            pages.push(total);
-        }
-        return pages;
     };
 
     return (
@@ -317,7 +301,6 @@ const CourseReportsPage = () => {
                                     </>
                                 )}
                             </div>
-
 
                             {/* Stats & Charts Row 1 */}
                             <div className="flex flex-col xl:flex-row gap-3.5 sm:gap-5 xl:gap-6 w-full pb-4">
@@ -571,8 +554,8 @@ const CourseReportsPage = () => {
                                                             </td>
                                                             <td className="py-2 sm:py-3 xl:py-4 px-2 sm:px-3 text-center">
                                                                 <span className={`text-xs sm:text-[13px] px-2 py-0.5 sm:py-1 rounded-full font-medium whitespace-nowrap ${
-                                                                    (course.status || '').toLowerCase() === 'published' 
-                                                                        ? 'text-[#00C896]' 
+                                                                    (course.status || '').toLowerCase() === 'published'
+                                                                        ? 'text-[#00C896]'
                                                                         : 'text-[#F59E0B]'
                                                                 }`}>
                                                                     {t((course.status || '').toLowerCase(), course.status || 'Draft')}
@@ -593,10 +576,10 @@ const CourseReportsPage = () => {
                                         {/* Pagination */}
                                         {pagination.totalPages > 1 && (
                                             <div className="flex justify-center sm:justify-end items-center mt-auto pt-2">
-                                                <CustomPagination 
-                                                    currentPage={pagination.page} 
-                                                    totalPages={pagination.totalPages} 
-                                                    onPageChange={goToPage} 
+                                                <CustomPagination
+                                                    currentPage={pagination.page}
+                                                    totalPages={pagination.totalPages}
+                                                    onPageChange={goToPage}
                                                 />
                                             </div>
                                         )}

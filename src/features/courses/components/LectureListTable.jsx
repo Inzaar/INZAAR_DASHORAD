@@ -48,46 +48,6 @@ const getAudioSrc = (url) => {
     return formattedUrl;
 };
 
-const forceDownload = async (url, filename, setDownloadingIdx, idx) => {
-    if (setDownloadingIdx) setDownloadingIdx(idx);
-    try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Fetch failed');
-        const buffer = await response.arrayBuffer();
-        const ext = filename.split('.').pop().toLowerCase();
-        const mimeType = ext === 'pdf' ? 'application/pdf' : (ext === 'mp3' ? 'audio/mpeg' : 'application/octet-stream');
-        const blob = new Blob([buffer], { type: mimeType });
-        const blobUrl = URL.createObjectURL(blob);
-        
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        setTimeout(() => {
-            URL.revokeObjectURL(blobUrl);
-        }, 100);
-    } catch (error) {
-        console.error('Download failed:', error);
-        let downloadUrl = url;
-        
-        let iframe = document.getElementById('hidden-download-iframe');
-        if (!iframe) {
-            iframe = document.createElement('iframe');
-            iframe.id = 'hidden-download-iframe';
-            iframe.style.display = 'none';
-            document.body.appendChild(iframe);
-        }
-        iframe.src = downloadUrl;
-    } finally {
-        if (setDownloadingIdx) {
-            setDownloadingIdx(null);
-        }
-    }
-};
-
 const PdfResourcesPopover = ({ popover, onClose, onSelectResource }) => {
     const popoverRef = useRef(null);
 
@@ -114,6 +74,7 @@ const PdfResourcesPopover = ({ popover, onClose, onSelectResource }) => {
         };
     }, [onClose]);
 
+    const { t } = useTranslation();
     if (!popover) return null;
 
     const { rect, urls } = popover;
@@ -124,9 +85,8 @@ const PdfResourcesPopover = ({ popover, onClose, onSelectResource }) => {
     const top = rect.top + window.scrollY + (rect.height / 2) - (popoverHeight / 2);
     const left = rect.left + window.scrollX - popoverWidth - 12;
 
-    const { t } = useTranslation();
     return ReactDOM.createPortal(
-        <div 
+        <div
             ref={popoverRef}
             style={{ top: `${top}px`, left: `${left}px` }}
             className="absolute z-[10002] w-48 bg-[#F9F9F8] rounded-[18px] border border-gray-100 p-4 shadow-[0_10px_30px_rgba(0,0,0,0.06)] animate-in fade-in zoom-in-95 duration-150"
@@ -229,13 +189,13 @@ const PdfViewerModal = ({ viewingPdf, onClose }) => {
     return ReactDOM.createPortal(
         <div className="fixed inset-0 z-[10003] flex items-center justify-center p-4">
             {/* Backdrop */}
-            <div 
+            <div
                 className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-all duration-200 animate-in fade-in"
                 onClick={onClose}
             />
-            
+
             {/* Modal Container */}
-            <div 
+            <div
                 className="relative bg-white rounded-[28px] w-full max-w-4xl h-[90vh] max-h-[750px] overflow-hidden shadow-[0_32px_80px_-15px_rgba(0,0,0,0.3)] border border-gray-100 flex flex-col animate-in zoom-in-95 fade-in duration-200"
                 onClick={(e) => e.stopPropagation()}
             >
@@ -252,7 +212,7 @@ const PdfViewerModal = ({ viewingPdf, onClose }) => {
                             <p className="text-[11px] text-gray-500 font-medium">{t('resource', 'Resource')}</p>
                         </div>
                     </div>
-                    
+
                     <div className="flex items-center gap-3">
                         <button
                             onClick={handleDownload}
@@ -266,9 +226,9 @@ const PdfViewerModal = ({ viewingPdf, onClose }) => {
                             )}
                             {t('download', 'Download')}
                         </button>
-                        
-                        <button 
-                            onClick={onClose} 
+
+                        <button
+                            onClick={onClose}
                             className="p-2 bg-gray-50 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-100 transition-all"
                         >
                             <X size={16} />
@@ -284,9 +244,9 @@ const PdfViewerModal = ({ viewingPdf, onClose }) => {
                             <span className="text-sm font-medium text-gray-300">Loading document preview...</span>
                         </div>
                     )}
-                    
+
                     {isImageUrl(url) ? (
-                        <div 
+                        <div
                             className="w-full max-w-4xl h-full flex items-center justify-center transition-all duration-150 overflow-auto"
                             style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
                         >
@@ -298,7 +258,7 @@ const PdfViewerModal = ({ viewingPdf, onClose }) => {
                             />
                         </div>
                     ) : (
-                        <div 
+                        <div
                             className="w-full max-w-4xl h-full transition-all duration-150"
                             style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
                         >
@@ -329,16 +289,16 @@ const PdfViewerModal = ({ viewingPdf, onClose }) => {
                         </div>
                         <div className="h-3 w-px bg-white/20" />
                         <div className="flex items-center gap-3 text-gray-300">
-                            <button 
-                                onClick={handleZoomOut} 
+                            <button
+                                onClick={handleZoomOut}
                                 className="hover:text-white transition-colors p-1 hover:scale-110 active:scale-95"
                                 title="Zoom Out"
                             >
                                 <Minus size={14} />
                             </button>
                             <Search size={12} className="opacity-50" />
-                            <button 
-                                onClick={handleZoomIn} 
+                            <button
+                                onClick={handleZoomIn}
                                 className="hover:text-white transition-colors p-1 hover:scale-110 active:scale-95"
                                 title="Zoom In"
                             >
@@ -356,16 +316,16 @@ const PdfViewerModal = ({ viewingPdf, onClose }) => {
 const ResourcesModal = ({ activeResources, onClose, onSelectPdf, onSelectAudio }) => {
     const { t } = useTranslation();
 
-    if (!activeResources) return null;
-
-    const { lectureNo, title, defaultTab = 'pdf', pdfUrls = [], audioUrls = [] } = activeResources;
-    const [selectedTab, setSelectedTab] = useState(defaultTab || 'all');
+    const [selectedTab, setSelectedTab] = useState(activeResources?.defaultTab || 'pdf');
 
     useEffect(() => {
         if (activeResources?.defaultTab) {
             setSelectedTab(activeResources.defaultTab);
         }
     }, [activeResources]);
+
+    if (!activeResources) return null;
+    const { lectureNo, title, pdfUrls = [], audioUrls = [] } = activeResources;
 
     const hasPdfs = pdfUrls.length > 0;
     const hasAudios = audioUrls.length > 0;
@@ -383,13 +343,13 @@ const ResourcesModal = ({ activeResources, onClose, onSelectPdf, onSelectAudio }
     return ReactDOM.createPortal(
         <div className="fixed inset-0 z-[10001] flex items-center justify-center p-4">
             {/* Backdrop */}
-            <div 
+            <div
                 className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-all duration-200 animate-in fade-in"
                 onClick={onClose}
             />
-            
+
             {/* Modal Container */}
-            <div 
+            <div
                 className="relative bg-white rounded-[24px] sm:rounded-[28px] w-full max-w-md overflow-hidden shadow-[0_32px_80px_-15px_rgba(0,0,0,0.3)] border border-gray-100 p-5 sm:p-6 flex flex-col animate-in zoom-in-95 fade-in duration-200"
                 onClick={(e) => e.stopPropagation()}
             >
@@ -408,8 +368,8 @@ const ResourcesModal = ({ activeResources, onClose, onSelectPdf, onSelectAudio }
                             <p className="text-xs text-gray-500 font-medium truncate max-w-[220px] sm:max-w-[260px]">{t(title, title)}</p>
                         </div>
                     </div>
-                    <button 
-                        onClick={onClose} 
+                    <button
+                        onClick={onClose}
                         className="p-1.5 bg-gray-50 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-100 transition-all cursor-pointer"
                     >
                         <X size={18} />
@@ -469,7 +429,7 @@ const ResourcesModal = ({ activeResources, onClose, onSelectPdf, onSelectAudio }
                             } else if (!isPdf && !filename.toLowerCase().endsWith('.mp3')) {
                                 filename += '.mp3';
                             }
-                            const resourceDisplayName = adminTitle || (isPdf 
+                            const resourceDisplayName = adminTitle || (isPdf
                                 ? `${t('handout_note', 'Handout Document')} ${idx.split('-')[1] ? Number(idx.split('-')[1]) + 1 : ''}`.trim()
                                 : `${t('audio_lecture', 'Audio Recording')} ${idx.split('-')[1] ? Number(idx.split('-')[1]) + 1 : ''}`.trim());
 
@@ -491,12 +451,12 @@ const ResourcesModal = ({ activeResources, onClose, onSelectPdf, onSelectAudio }
                             };
 
                             return (
-                                <div 
+                                <div
                                     key={idx}
                                     onClick={handleItemClick}
                                     className={`flex items-center justify-between p-3 border rounded-2xl cursor-pointer transition-all duration-200 group active:scale-[0.99] ${
-                                        isPdf 
-                                            ? 'bg-slate-50/80 hover:bg-red-50/40 border-slate-100 hover:border-red-200' 
+                                        isPdf
+                                            ? 'bg-slate-50/80 hover:bg-red-50/40 border-slate-100 hover:border-red-200'
                                             : 'bg-slate-50/80 hover:bg-blue-50/40 border-slate-100 hover:border-blue-200'
                                     }`}
                                 >
@@ -523,12 +483,12 @@ const ResourcesModal = ({ activeResources, onClose, onSelectPdf, onSelectAudio }
                                         </div>
                                     </div>
                                     <div className="flex items-center shrink-0 ml-2">
-                                        <button 
+                                        <button
                                             type="button"
                                             onClick={handleItemClick}
                                             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all border shadow-2xs active:scale-95 cursor-pointer ${
-                                                isPdf 
-                                                    ? 'bg-white text-red-600 border-red-200 hover:bg-red-50' 
+                                                isPdf
+                                                    ? 'bg-white text-red-600 border-red-200 hover:bg-red-50'
                                                     : 'bg-white text-blue-600 border-blue-200 hover:bg-blue-50'
                                             }`}
                                         >
@@ -546,7 +506,6 @@ const ResourcesModal = ({ activeResources, onClose, onSelectPdf, onSelectAudio }
     );
 };
 
-
 const NotesModal = ({ activeNotes, onClose }) => {
     const { t } = useTranslation();
     if (!activeNotes) return null;
@@ -556,13 +515,13 @@ const NotesModal = ({ activeNotes, onClose }) => {
     return ReactDOM.createPortal(
         <div className="fixed inset-0 z-[10001] flex items-center justify-center p-4">
             {/* Backdrop */}
-            <div 
+            <div
                 className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-all duration-200 animate-in fade-in"
                 onClick={onClose}
             />
-            
+
             {/* Modal Container */}
-            <div 
+            <div
                 className="relative bg-white rounded-[28px] w-full max-w-md overflow-hidden shadow-[0_32px_80px_-15px_rgba(0,0,0,0.3)] border border-gray-100 p-6 flex flex-col animate-in zoom-in-95 fade-in duration-200"
                 onClick={(e) => e.stopPropagation()}
             >
@@ -579,8 +538,8 @@ const NotesModal = ({ activeNotes, onClose }) => {
                             <p className="text-xs text-gray-500 font-medium truncate max-w-[240px]">{t(title, title)}</p>
                         </div>
                     </div>
-                    <button 
-                        onClick={onClose} 
+                    <button
+                        onClick={onClose}
                         className="p-1.5 bg-gray-50 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-100 transition-all cursor-pointer"
                     >
                         <X size={18} />
@@ -590,7 +549,7 @@ const NotesModal = ({ activeNotes, onClose }) => {
                 {/* Notes List */}
                 <div className="space-y-3 max-h-[350px] overflow-y-auto custom-modal-scrollbar text-left">
                     {notesList.map((note, idx) => (
-                        <div 
+                        <div
                             key={note.id || idx}
                             className="bg-slate-50 border border-slate-100 rounded-2xl p-4 flex flex-col gap-2 hover:bg-slate-100/50 transition-colors"
                         >
@@ -640,12 +599,6 @@ const LectureListTable = ({ lectures = [], notes = [], onWatch, currentLectureId
     const totalPages = Math.ceil(filteredLectures.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
     const currentLectures = filteredLectures.slice(startIndex, startIndex + itemsPerPage);
-
-    const handlePageChange = (page) => {
-        if (page >= 1 && page <= totalPages) {
-            setCurrentPage(page);
-        }
-    };
 
     const formatDate = (date) => {
         if (!date) return '05-Feb-2025'; // Default match screenshot if missing
@@ -884,7 +837,7 @@ const LectureListTable = ({ lectures = [], notes = [], onWatch, currentLectureId
 
             {!loading && totalPages > 1 && (
                 <div className="flex justify-center sm:justify-end items-center mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-gray-100 w-full">
-                    <CustomPagination 
+                    <CustomPagination
                         currentPage={currentPage}
                         totalPages={totalPages}
                         onPageChange={setCurrentPage}
@@ -893,8 +846,8 @@ const LectureListTable = ({ lectures = [], notes = [], onWatch, currentLectureId
                 </div>
             )}
             {activeResources && (
-                <ResourcesModal 
-                    activeResources={activeResources} 
+                <ResourcesModal
+                    activeResources={activeResources}
                     onClose={() => setActiveResources(null)}
                     onSelectPdf={(url, filename) => {
                         setActiveResources(null);
@@ -904,7 +857,7 @@ const LectureListTable = ({ lectures = [], notes = [], onWatch, currentLectureId
                             setViewingPdf({ url, filename });
                         }
                     }}
-                    onSelectAudio={(url, filename) => {
+                    onSelectAudio={(url) => {
                         setActiveResources(null);
                         if (onOpenAudio) {
                             onOpenAudio(url);
@@ -915,9 +868,9 @@ const LectureListTable = ({ lectures = [], notes = [], onWatch, currentLectureId
                 />
             )}
             {activeNotes && (
-                <NotesModal 
-                    activeNotes={activeNotes} 
-                    onClose={() => setActiveNotes(null)} 
+                <NotesModal
+                    activeNotes={activeNotes}
+                    onClose={() => setActiveNotes(null)}
                 />
             )}
             {pdfPopover && (
@@ -998,7 +951,7 @@ const LectureListTable = ({ lectures = [], notes = [], onWatch, currentLectureId
                     document.body
                 );
             })()}
-            
+
             <style dangerouslySetInnerHTML={{
                 __html: `
                 .no-scrollbar::-webkit-scrollbar { display: none; }

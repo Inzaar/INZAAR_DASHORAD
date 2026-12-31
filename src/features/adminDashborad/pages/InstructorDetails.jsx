@@ -35,11 +35,7 @@ const InstructorDetails = () => {
         };
     }, []);
 
-    useEffect(() => {
-        fetchInstructorData();
-    }, [id]);
-
-    const fetchInstructorData = async () => {
+    const fetchInstructorData = React.useCallback(async () => {
         try {
             setLoading(true);
             const response = await getInstructorById(id);
@@ -50,8 +46,8 @@ const InstructorDetails = () => {
                     if (coursesRes.data && coursesRes.data.data) {
                         const allCourses = coursesRes.data.data;
                         const fullName = `${instructorData.firstname || ''} ${instructorData.lastname || ''}`.trim();
-                        instructorData.assignedCourses = allCourses.filter(c => 
-                            c.instructor === instructorData._id || 
+                        instructorData.assignedCourses = allCourses.filter(c =>
+                            c.instructor === instructorData._id ||
                             c.instructor === fullName ||
                             c.instructor === instructorData.firstname
                         );
@@ -67,7 +63,10 @@ const InstructorDetails = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id]);
+useEffect(() => {
+        fetchInstructorData();
+    }, [fetchInstructorData, id]);
 
     const handleDelete = async () => {
         const confirmDelete = window.confirm("Are you sure you want to delete this instructor?");
@@ -148,9 +147,9 @@ const InstructorDetails = () => {
                 {/* Desktop Buttons (Visible on md+) */}
                 <div className="hidden md:flex items-center gap-2.5 shrink-0">
                     {instructor.phone && (
-                        <a 
-                            href={`https://wa.me/${instructor.phone.replace(/\D/g, '')}`} 
-                            target="_blank" 
+                        <a
+                            href={`https://wa.me/${instructor.phone.replace(/\D/g, '')}`}
+                            target="_blank"
                             rel="noopener noreferrer"
                         >
                             <button className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all rounded-xl text-xs sm:text-sm font-semibold shadow-sm">
@@ -159,7 +158,7 @@ const InstructorDetails = () => {
                             </button>
                         </a>
                     )}
-                    
+
                     <button
                         onClick={handleDelete}
                         className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 transition-all rounded-xl text-xs sm:text-sm font-semibold shadow-sm"
@@ -167,7 +166,7 @@ const InstructorDetails = () => {
                         <RiDeleteBin6Fill size={15} />
                         Delete
                     </button>
-                    <GradiantButton 
+                    <GradiantButton
                         onClick={() => navigate('/admin-instructors')}
                         className="px-4 sm:px-5 py-2 text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm"
                     >
@@ -177,7 +176,7 @@ const InstructorDetails = () => {
 
                 {/* Mobile / Small Screen View (< md) */}
                 <div className="flex md:hidden items-center gap-2 shrink-0">
-                    <GradiantButton 
+                    <GradiantButton
                         onClick={() => navigate('/admin-instructors')}
                         className="px-3 py-1.5 text-white rounded-full text-xs font-semibold shadow-sm"
                     >

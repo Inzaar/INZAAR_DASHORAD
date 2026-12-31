@@ -18,36 +18,34 @@ const ModeratorUpgradationComponent = ({ profileData, onUpdate }) => {
   const moderatorId = profileData?.user?._id;
   const currentTier = profileData?.user?.moderatorTier || "Junior";
 
-  useEffect(() => {
-    if (moderatorId) {
-      fetchAudits();
-      fetchMetrics();
-    }
-  }, [moderatorId]);
-
-  const fetchAudits = async () => {
-    setLoading(true);
-    try {
-      const res = await getModeratorAudits(moderatorId);
-      setAudits(res.data);
-    } catch (error) {
-      toast.error("Failed to fetch audit history");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchMetrics = async () => {
+  const fetchMetrics = React.useCallback(async () => {
     setMetricsLoading(true);
     try {
       const res = await getModeratorMetrics(moderatorId);
       setMetrics(res.data);
-    } catch (error) {
+    } catch {
       toast.error("Failed to fetch real-time metrics");
     } finally {
       setMetricsLoading(false);
     }
-  };
+  }, [moderatorId]);
+const fetchAudits = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await getModeratorAudits(moderatorId);
+      setAudits(res.data);
+    } catch {
+      toast.error("Failed to fetch audit history");
+    } finally {
+      setLoading(false);
+    }
+  }, [moderatorId]);
+useEffect(() => {
+    if (moderatorId) {
+      fetchAudits();
+      fetchMetrics();
+    }
+  }, [fetchAudits, fetchMetrics, moderatorId]);
 
   const calculateTotal = () => {
     const k = Number(scores.knowledge) || 0;
@@ -145,7 +143,7 @@ const ModeratorUpgradationComponent = ({ profileData, onUpdate }) => {
         {/* Form Section */}
         <div className="bg-white border border-gray-200 rounded-lg p-3.5 sm:p-5 shadow-sm flex flex-col gap-4">
           <h3 className="text-sm sm:text-md font-bold text-gray-800 border-b pb-2">Submit New Evaluation</h3>
-          
+
           {/* Read-Only Auto-Calculated Metrics */}
           <div className="grid grid-cols-2 gap-2 sm:gap-4">
             <div className="bg-blue-50 border border-blue-100 p-2.5 sm:p-3 rounded-lg flex flex-col justify-center items-center text-center">
@@ -232,7 +230,7 @@ const ModeratorUpgradationComponent = ({ profileData, onUpdate }) => {
                 />
               </div>
             </div>
-            
+
             <div className="bg-gray-50 p-3 rounded text-xs sm:text-sm text-gray-700 font-medium flex justify-between border border-gray-200 mt-2">
               <span>Total Manual Points:</span>
               <span className="text-blue-600 font-bold">{calculateTotal()} / 40</span>
@@ -256,7 +254,7 @@ const ModeratorUpgradationComponent = ({ profileData, onUpdate }) => {
               <span className="text-xs font-normal text-gray-500">{audits.length} record{audits.length > 1 ? 's' : ''}</span>
             )}
           </h3>
-          
+
           <div className="flex-1 overflow-y-auto pr-1 sm:pr-2">
             {loading ? (
               <p className="text-xs sm:text-sm text-gray-500 py-6 text-center">Loading history...</p>

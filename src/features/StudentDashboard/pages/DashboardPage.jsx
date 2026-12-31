@@ -10,7 +10,7 @@ import Analytics from '../components/Analytics';
 import EnrolledCourse from '../components/EnrolledCourse';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { getStudentDashboard, getUserProfile } from '@/api/dashboards';
+import { getUserProfile } from '@/api/dashboards';
 import { Loader } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -87,13 +87,13 @@ const DashboardPage = () => {
     }, [user, navigate])
 
     // Extract valid course objects for dropdown to prevent identical name conflicts
-    const lectureOptions = userCourses?.enrolledCourses?.map(c => ({ _id: c._id, title: c.title })) || [];
+    const lectureOptions = React.useMemo(() => userCourses?.enrolledCourses?.map(c => ({ _id: c._id, title: c.title })) || [], [userCourses?.enrolledCourses]);
     // Set default selection when courses load
     useEffect(() => {
         if (lectureOptions.length > 0 && !selectedLectureFilter) {
             setSelectedLectureFilter(lectureOptions[0]._id);
         }
-    }, [userCourses]); // Run when userCourses updates
+    }, [lectureOptions, selectedLectureFilter, userCourses]); // Run when userCourses updates
 
     // Close dropdown on click outside
     useEffect(() => {
@@ -119,9 +119,8 @@ const DashboardPage = () => {
             ? Math.min(100, Math.round((Math.min(selectedCourseData.completedLecturesCount || selectedCourseData.completedLectures || 0, selectedCourseData.totalLectures) / selectedCourseData.totalLectures) * 100))
             : 0);
 
-    const rawLectures = selectedCourseData?.lectures || [];
-
     const processedLectures = React.useMemo(() => {
+        const rawLectures = selectedCourseData?.lectures || [];
         if (!rawLectures || rawLectures.length === 0) return [];
         let previousCompleted = true;
         return rawLectures.map((lecture, index) => {

@@ -10,7 +10,7 @@ import UserCard from '../components/UserCard';
 import { Search, Plus, ChevronDown, MoreVertical, X, Loader, Eye, EyeOff, LayoutGrid } from 'lucide-react';
 import { BiFilterAlt } from 'react-icons/bi';
 import { useNavigate } from 'react-router-dom';
-import { getModeratorProfiles, adminCreateModerator, getAllUsers } from '@/api/user';
+import { getModeratorProfiles, adminCreateModerator } from '@/api/user';
 import { checkUsername, checkEmail } from '@/api/auth';
 import AssignModeratorModal from '../components/student/AssignModeratorModal';
 import {
@@ -72,7 +72,7 @@ const ModeratorsPage = ({ genderFilter = "All" }) => {
         assignedFeatures: []
     });
     const [showPassword, setShowPassword] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [, setIsSubmitting] = useState(false);
     const [formError, setFormError] = useState('');
     const [passwordError, setPasswordError] = useState('');
     const [usernameError, setUsernameError] = useState('');
@@ -157,20 +157,9 @@ const ModeratorsPage = ({ genderFilter = "All" }) => {
         return () => clearTimeout(delayDebounceFn);
     }, [newModerator.email, isAddModalOpen]);
 
-    const availableFeatures = [
-        "Calendar",
-        "Courses Management",
-        "Student Profiles",
-        "Batches",
-        "Management",
-        "Student Reports",
-        "Moderator Reports",
-        "Course Reports"
-    ];
-
     const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
-    const fetchModeratorsData = async () => {
+    const fetchModeratorsData = React.useCallback(async () => {
         try {
             setIsLoading(true);
             const res = await getModeratorProfiles(currentPage, 6, searchText, statusFilter, genderFilter, fromDate, toDate, searchType);
@@ -189,28 +178,19 @@ const ModeratorsPage = ({ genderFilter = "All" }) => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [currentPage, fromDate, genderFilter, searchText, searchType, statusFilter, toDate]);
 
     useEffect(() => {
         setCurrentPage(1);
         setStatusFilter("");
-        fetchModeratorsData();
     }, [genderFilter]);
 
-    useEffect(() => {
-        fetchModeratorsData();
-    }, [currentPage, statusFilter, fromDate, toDate]);
+    useEffect(() => { setCurrentPage(1); }, [searchText, searchType]);
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            if (currentPage !== 1) {
-                setCurrentPage(1);
-            } else {
-                fetchModeratorsData();
-            }
-        }, 300);
+        const timer = setTimeout(() => fetchModeratorsData(), 300);
         return () => clearTimeout(timer);
-    }, [searchText, searchType]);
+    }, [fetchModeratorsData]);
 
     const handleSearchClick = () => {
         setCurrentPage(1);
@@ -230,15 +210,6 @@ const ModeratorsPage = ({ genderFilter = "All" }) => {
         } else {
             setSearchText(val);
         }
-    };
-
-    const handleFeatureToggle = (feature) => {
-        setNewModerator(prev => {
-            const features = prev.assignedFeatures.includes(feature)
-                ? prev.assignedFeatures.filter(f => f !== feature)
-                : [...prev.assignedFeatures, feature];
-            return { ...prev, assignedFeatures: features };
-        });
     };
 
     const handleAddModerator = async (e) => {
@@ -360,9 +331,9 @@ const ModeratorsPage = ({ genderFilter = "All" }) => {
         }
     };
 
-    const activeCount = moderators.filter(m => m.status === 'active' || m.status === undefined).length;
-    const inactiveCount = moderators.filter(m => m.status === 'in-active').length;
-    const poolCount = moderators.filter(m => m.status === 'pending').length;
+    moderators.filter(m => m.status === 'active' || m.status === undefined).length;
+    moderators.filter(m => m.status === 'in-active').length;
+    moderators.filter(m => m.status === 'pending').length;
 
     const stats = [
         { title: `Total ${genderFilter === 'All' ? '' : genderFilter + ' '}Moderators`, value: (statsData?.totalModerators || 0).toString(), trend: "2.4%", trendDirection: "up", trendText: "vs last month", type: "" },
@@ -405,7 +376,7 @@ const ModeratorsPage = ({ genderFilter = "All" }) => {
                                 <GradiantButton
                                     onClick={() => {
                                         setIsAddModalOpen(true);
-                                        setModalStep(1);
+
                                     }}
                                     className="w-9 h-9 sm:w-auto sm:px-5 sm:py-2.5 bg-[#3758EE] text-white font-medium rounded-xl sm:rounded-lg hover:bg-blue-700 shadow-md sm:shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2 transition-all active:scale-95 shrink-0"
                                 >
@@ -756,10 +727,10 @@ const ModeratorsPage = ({ genderFilter = "All" }) => {
                                 {/* Pagination */}
                                 {totalPages > 1 && (
                                     <div className="flex justify-center sm:justify-end items-center mt-4 sm:mt-6 xl:mt-auto mb-1">
-                                        <CustomPagination 
-                                            currentPage={currentPage} 
-                                            totalPages={totalPages} 
-                                            onPageChange={(p) => { if (!isLoading) setCurrentPage(p); }} 
+                                        <CustomPagination
+                                            currentPage={currentPage}
+                                            totalPages={totalPages}
+                                            onPageChange={(p) => { if (!isLoading) setCurrentPage(p); }}
                                         />
                                     </div>
                                 )}

@@ -1,3 +1,4 @@
+import { checkUsername, checkEmail } from '@/api/auth';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import Sidebar from '@/components/layouts/SideBar';
@@ -57,7 +58,7 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
 
     // Add Instructor Modal State
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+    const [, setIsAssignModalOpen] = useState(false);
     const [newInstructor, setNewInstructor] = useState({
         firstname: '',
         lastname: '',
@@ -69,10 +70,10 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
         role: 'instructor',
         assignedFeatures: []
     });
-    const [showPassword, setShowPassword] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [, setShowPassword] = useState(false);
+    const [, setIsSubmitting] = useState(false);
     const [formError, setFormError] = useState('');
-    const [passwordError, setPasswordError] = useState('');
+    const [, setPasswordError] = useState('');
     const [usernameError, setUsernameError] = useState('');
     const resetInstructorForm = () => {
         setNewInstructor({
@@ -154,17 +155,6 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
         return () => clearTimeout(delayDebounceFn);
     }, [newInstructor.email, isAddModalOpen]);
 
-    const availableFeatures = [
-        "Calendar",
-        "Courses Management",
-        "Student Profiles",
-        "Batches",
-        "Management",
-        "Student Reports",
-        "Instructor Reports",
-        "Course Reports"
-    ];
-
     const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
     const fetchInstructorsData = async () => {
@@ -179,8 +169,8 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
                         const allCourses = coursesRes.data.data;
                         instructorsData = instructorsData.map(inst => {
                             const fullName = `${inst.firstname || ''} ${inst.lastname || ''}`.trim();
-                            const instructorCourses = allCourses.filter(c => 
-                                c.instructor === inst._id || 
+                            const instructorCourses = allCourses.filter(c =>
+                                c.instructor === inst._id ||
                                 c.instructor === fullName ||
                                 c.instructor === inst.firstname
                             );
@@ -331,19 +321,10 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
         }
     }, [totalPages, currentPage]);
 
-    const handleFeatureToggle = (feature) => {
-        setNewInstructor(prev => {
-            const features = prev.assignedFeatures.includes(feature)
-                ? prev.assignedFeatures.filter(f => f !== feature)
-                : [...prev.assignedFeatures, feature];
-            return { ...prev, assignedFeatures: features };
-        });
-    };
-
     const handleAddInstructor = async (e) => {
         e.preventDefault();
         setFormError('');
-        
+
         const rawDigits = (newInstructor.phone || '').replace(/\D/g, '');
         if (!newInstructor.phone || rawDigits.length < 10) {
             setFormError('Please enter a valid phone number.');
@@ -401,9 +382,9 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
         }
     };
 
-    const activeCount = allInstructors.filter(m => m.status === 'active' || m.status === undefined).length;
-    const inactiveCount = allInstructors.filter(m => m.status === 'in-active').length;
-    const poolCount = allInstructors.filter(m => m.status === 'pending').length;
+    allInstructors.filter(m => m.status === 'active' || m.status === undefined).length;
+    allInstructors.filter(m => m.status === 'in-active').length;
+    allInstructors.filter(m => m.status === 'pending').length;
 
     const stats = [
         { title: `Total ${genderFilter === 'All' ? '' : genderFilter + ' '}Instructors`, value: (statsData?.totalInstructors || 0).toString(), trend: "2.4%", trendDirection: "up", trendText: "vs last month", type: "" },
@@ -446,7 +427,7 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
                                 <GradiantButton
                                     onClick={() => {
                                         setIsAddModalOpen(true);
-                                        setModalStep(1);
+
                                     }}
                                     className="w-9 h-9 sm:w-auto sm:px-5 sm:py-2.5 bg-[#3758EE] text-white font-medium rounded-xl sm:rounded-lg hover:bg-blue-700 shadow-md sm:shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2 transition-all active:scale-95 shrink-0"
                                 >
@@ -787,10 +768,10 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
                                 {/* Pagination */}
                                 {totalPages > 1 && (
                                     <div className="flex justify-center sm:justify-end items-center mt-4 sm:mt-6 xl:mt-auto mb-1">
-                                        <CustomPagination 
-                                            currentPage={currentPage} 
-                                            totalPages={totalPages} 
-                                            onPageChange={(p) => { if (!isLoading) setCurrentPage(p); }} 
+                                        <CustomPagination
+                                            currentPage={currentPage}
+                                            totalPages={totalPages}
+                                            onPageChange={(p) => { if (!isLoading) setCurrentPage(p); }}
                                         />
                                     </div>
                                 )}
@@ -857,7 +838,6 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
                                     </div>
                                 </div>
 
-
                                 <div className="space-y-1.5">
                                     <label className="text-[11px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider">Email Address</label>
                                     <input
@@ -886,7 +866,6 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
                                         containerClassName="w-full relative"
                                     />
                                 </div>
-
 
                                 <div className="space-y-1.5">
                                     <label className="text-[11px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider">Gender</label>
@@ -930,7 +909,7 @@ const InstructorsPage = ({ genderFilter = "All" }) => {
             )}
 
             {/* Step 2: Assign Instructor Modal (Shared Component) */}
-            
+
             {/* Unsaved Changes Warning Modal */}
             <UnsavedChangesModal
                 isOpen={showModal}

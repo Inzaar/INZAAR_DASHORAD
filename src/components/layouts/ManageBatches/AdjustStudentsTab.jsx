@@ -1,6 +1,8 @@
 import React from 'react';
 import { AlertCircle, Users, Loader2, CheckCircle2, XCircle } from 'lucide-react';
-import { getAllLimits, getLimitsByCourse, moveStudents } from '@/api/limit';
+import { getLimitsByCourse, moveStudents } from '@/api/limit';
+
+// ── Toast component ──────────────────────────────────────────────────────────
 
 // ── Toast component ──────────────────────────────────────────────────────────
 const Toast = ({ type, message }) => (
@@ -19,7 +21,7 @@ const StudentSlider = ({ max, value, onChange }) => {
     // Capacity check is ignored here on the frontend as per requirements
     const effectiveMax = max;
     const fillPct = effectiveMax > 0 ? (value / effectiveMax) * 100 : 0;
-    const color = '#5D5FEF'; 
+    const color = '#5D5FEF';
 
     return (
         <div className="select-none py-2">
@@ -58,14 +60,14 @@ const AdjustStudentsTab = ({ batchData, onClose }) => {
     const [others, setOthers]               = React.useState([]);
     const [loading, setLoading]             = React.useState(true);
     const [isMoving, setIsMoving]           = React.useState(false);
-    const [sliderValues, setSliderValues]   = React.useState({});   
-    const [toast, setToast]                 = React.useState(null); 
+    const [sliderValues, setSliderValues]   = React.useState({});
+    const [toast, setToast]                 = React.useState(null);
 
     const sourceLimitId  = batchData?._id || batchData?.id;
     const currentBatchId = batchData?.batchId?._id || batchData?.batchId;
     const courseId       = batchData?.courseId?._id || batchData?.courseId;
     const courseName     = batchData?.courseName || batchData?.courseId?.title || 'this course';
-    
+
     const sourceStudents = (() => {
         if (batchData?.enrolledCount !== undefined) return batchData.enrolledCount;
         const raw = batchData?.studentsCount || '0/0';
@@ -81,15 +83,15 @@ const AdjustStudentsTab = ({ batchData, onClose }) => {
             }
             try {
                 const apiData = await getLimitsByCourse(courseId) || [];
-                
+
                 // Filter out the source limit, mismatching batches, and mismatching genders
                 const sourceGender = batchData?.genderType || 'Unassigned';
                 const siblings = apiData.filter(b => {
                     if (String(b._id) === String(sourceLimitId)) return false;
-                    
+
                     const targetBatchId = b.batchId?._id || b.batchId;
                     if (String(targetBatchId) !== String(currentBatchId)) return false;
-                    
+
                     const targetGender = b.genderType || 'Unassigned';
                     if (targetGender !== 'Unassigned' && sourceGender !== 'Unassigned' && targetGender !== sourceGender) {
                         return false;
@@ -106,7 +108,7 @@ const AdjustStudentsTab = ({ batchData, onClose }) => {
                 }));
 
                 setOthers(formattedSiblings);
-                
+
                 const initials = {};
                 formattedSiblings.forEach(b => { initials[b._id] = 0; });
                 setSliderValues(initials);
@@ -117,7 +119,7 @@ const AdjustStudentsTab = ({ batchData, onClose }) => {
             }
         };
         fetchBatches();
-    }, [courseId, sourceLimitId, currentBatchId]);
+    }, [courseId, sourceLimitId, currentBatchId, batchData?.genderType]);
 
     const handleSliderChange = (batchId, val) => {
         const reset = {};
@@ -158,8 +160,8 @@ const AdjustStudentsTab = ({ batchData, onClose }) => {
             <div
                 key={batch._id || batch.id}
                 className={`p-3 sm:p-4 rounded-xl border transition-all duration-200 ${
-                    isSource 
-                        ? 'bg-[#F0F4FF] border-[#5D5FEF]/40 shadow-sm' 
+                    isSource
+                        ? 'bg-[#F0F4FF] border-[#5D5FEF]/40 shadow-sm'
                         : 'bg-white border-gray-100 hover:border-gray-200 hover:shadow-sm'
                 }`}
             >
@@ -170,7 +172,7 @@ const AdjustStudentsTab = ({ batchData, onClose }) => {
                         </div>
                         <div className="min-w-0">
                             <h5 className="font-bold text-gray-900 text-[11px] sm:text-[14px] leading-tight mb-0.5 truncate">
-                                {batch.name || batch.batchId || 'Unnamed Batch'} 
+                                {batch.name || batch.batchId || 'Unnamed Batch'}
                                 {(batch.genderType === 'Male' || batch.genderType === 'Female') ? ` (${batch.genderType})` : ''}
                                 {isSource ? ' (Current)' : ''}
                             </h5>
@@ -186,10 +188,10 @@ const AdjustStudentsTab = ({ batchData, onClose }) => {
 
                 {!isSource && (
                     <div className="mb-4 px-1">
-                        <StudentSlider 
-                            max={sourceStudents} 
-                            value={sliderVal} 
-                            onChange={(v) => handleSliderChange(batch._id, v)} 
+                        <StudentSlider
+                            max={sourceStudents}
+                            value={sliderVal}
+                            onChange={(v) => handleSliderChange(batch._id, v)}
                         />
                     </div>
                 )}
@@ -272,8 +274,8 @@ const AdjustStudentsTab = ({ batchData, onClose }) => {
                     onClick={handleMoveSubmit}
                     disabled={!hasSelection || isMoving}
                     className={`flex-1 py-2 sm:py-3.5 font-black text-xs sm:text-sm rounded-xl sm:rounded-2xl transition-all shadow-xl relative overflow-hidden active:scale-95
-                        ${hasSelection && !isMoving 
-                            ? 'bg-[#5D5FEF] text-white shadow-[#5D5FEF]/20 hover:bg-[#4C4ED6]' 
+                        ${hasSelection && !isMoving
+                            ? 'bg-[#5D5FEF] text-white shadow-[#5D5FEF]/20 hover:bg-[#4C4ED6]'
                             : 'bg-gray-200 text-gray-400 shadow-none cursor-not-allowed'}`}
                 >
                     {isMoving ? (

@@ -54,33 +54,6 @@ function StatusTable({ userCourses, loading }) {
     };
 
     // Helper to generate pagination items (Block-based Pagination with First/Last)
-    const getPageNumbers = () => {
-        const pages = [];
-        const blockSize = 4;
-        const currentBlock = Math.ceil(currentPage / blockSize);
-        const start = (currentBlock - 1) * blockSize + 1;
-        const end = Math.min(start + blockSize - 1, totalPages);
-
-        // Add page 1 if not in start of block
-        if (start > 1) {
-            pages.push(1);
-            if (start > 2) pages.push('ellipsis-start');
-        }
-
-        // Add pages in current block
-        for (let i = start; i <= end; i++) {
-            pages.push(i);
-        }
-
-        // Add last page if not in end of block
-        if (end < totalPages) {
-            if (end < totalPages - 1) pages.push('ellipsis-end');
-            pages.push(totalPages);
-        }
-
-        // Deduplicate in case 1 or totalPages are already in the block
-        return [...new Set(pages)];
-    };
 
     return (
         <div className="mt-4 sm:mt-8 bg-white rounded-[16px] sm:rounded-[20px] border border-gray-100 p-3 sm:p-5 md:p-6 shadow-sm mb-1 sm:mb-4">
@@ -154,10 +127,10 @@ function StatusTable({ userCourses, loading }) {
 
             {totalPages > 1 && (
                 <div className="flex justify-center sm:justify-end items-center mt-3 sm:mt-5 w-full">
-                    <CustomPagination 
-                        currentPage={currentPage} 
-                        totalPages={totalPages} 
-                        onPageChange={handlePageChange} 
+                    <CustomPagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        onPageChange={handlePageChange}
                     />
                 </div>
             )}

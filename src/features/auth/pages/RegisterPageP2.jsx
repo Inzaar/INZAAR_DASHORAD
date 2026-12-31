@@ -13,7 +13,7 @@ import AuthText from '../components/AuthText'
 import ErrorAlert from '@/components/ui/alerts/ErrorAlert'
 import { useRegister } from '../context/RegisterContext'
 import { register as registerUser, sendRegisterOtp } from '../../../api/auth'
-import { useAuth } from '../../../context/AuthContext'
+
 import { useTranslation } from 'react-i18next'
 import EducationalQualificationInput from '@/components/shared/EducationalQualificationInput'
 import NationalitySelect from '@/components/shared/NationalitySelect'
@@ -23,8 +23,7 @@ function RegisterPageP2() {
   const navigate = useNavigate();
   const location = useLocation();
   const { formData, updateFormData } = useRegister();
-  const { login } = useAuth();
-  
+
   const [step, setStep] = useState('form'); // 'form' | 'otp'
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
@@ -346,7 +345,7 @@ function RegisterPageP2() {
                 {t('auth.enter_otp_label', 'Enter 6-Digit OTP')}
               </label>
               <OtpInput length={6} value={otp} onChange={setOtp} />
-              
+
               <div className="flex justify-between items-center text-xs text-gray-500 px-1 mt-2">
                 <button
                   type="button"

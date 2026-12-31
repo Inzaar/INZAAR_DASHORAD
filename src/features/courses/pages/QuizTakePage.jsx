@@ -7,36 +7,6 @@ import { ChevronRight, RotateCcw, Trophy, Loader, CheckCircle2, XCircle, FileTex
 import { getQuizById, submitQuiz, getLatestQuizAttempt } from '@/api/quiz';
 import LectureQuizAssessment from '../components/LectureQuizAssessment';
 
-const QuizTakePage = () => {
-    const navigate = useNavigate();
-    const { id: quizId } = useParams();
-    const location = useLocation();
-
-    // Extract query parameters
-    const queryParams = new URLSearchParams(location.search);
-    const courseId = queryParams.get('courseId') || queryParams.get('id');
-    const enrollmentId = queryParams.get('enrollmentId');
-    const batchId = queryParams.get('batchId');
-    const lectureId = queryParams.get('lectureId');
-    const isAdminView = location.pathname.includes('admin') || queryParams.get('admin') === 'true';
-
-    const [reason,setReason]=useState("");
-    const [quizData, setQuizData] = useState(null);
-    const [activeQuestions, setActiveQuestions] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
-
-    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-    const [selectedAnswers, setSelectedAnswers] = useState({}); // { [questionId]: optionId }
-
-    const [isCompleted, setIsCompleted] = useState(location.state?.viewStudent || false);
-    const [result, setResult] = useState(location.state?.result || null); // Data from submission
-    const [showReview, setShowReview] = useState(false);
-
-    const [selectedOption, setSelectedOption] = useState(null); // Currently selected option in UI
-    const [isStarted, setIsStarted] = useState(location.state?.viewStudent || false);
-    const [showCancelModal, setShowCancelModal] = useState(false);
-
     const shuffleArray = (array) => {
         if (!array || !Array.isArray(array)) return [];
         const arr = [...array];
@@ -73,51 +43,77 @@ const QuizTakePage = () => {
         return processed;
     };
 
+const QuizTakePage = () => {
+    const navigate = useNavigate();
+    const { id: quizId } = useParams();
+    const location = useLocation();
+
+    // Extract query parameters
+    const queryParams = new URLSearchParams(location.search);
+    const courseId = queryParams.get('courseId') || queryParams.get('id');
+    const enrollmentId = queryParams.get('enrollmentId');
+    const batchId = queryParams.get('batchId');
+    const lectureId = queryParams.get('lectureId');
+    const isAdminView = location.pathname.includes('admin') || queryParams.get('admin') === 'true';
+
+    const [quizData, setQuizData] = useState(null);
+    const [activeQuestions, setActiveQuestions] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
+
+    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+    const [selectedAnswers, setSelectedAnswers] = useState({}); // { [questionId]: optionId }
+
+    const [isCompleted, setIsCompleted] = useState(location.state?.viewStudent || false);
+    const [result, setResult] = useState(location.state?.result || null); // Data from submission
+    const [showReview, setShowReview] = useState(false);
+
+    const [selectedOption, setSelectedOption] = useState(null); // Currently selected option in UI
+    const [isStarted, setIsStarted] = useState(location.state?.viewStudent || false);
+    const [showCancelModal, setShowCancelModal] = useState(false);
+    const [reason, setReason] = useState('');
+    const [requestPending, setRequestPending] = useState(false);
+
+    const viewStudent = !!location.state?.viewStudent;
+    const suppliedResult = location.state?.result;
     useEffect(() => {
-        const fetchQuizAndAttempt = async () => {
+        let cancelled = false;
+        setLoading(true);
+        setResult(suppliedResult || null);
+        setIsCompleted(viewStudent);
+        setIsStarted(viewStudent);
+        setCurrentQuestionIndex(0);
+        setSelectedAnswers(suppliedResult?.submittedAnswers || {});
+        setShowReview(false);
+        const load = async () => {
             try {
                 const res = await getQuizById(quizId);
+                if (cancelled) return;
                 setQuizData(res.data);
-                const prepared = prepareQuizQuestions(res.data);
-                setActiveQuestions(prepared);
-
-                // Fetch latest attempt if not available in location state
-                if (!result) {
-                    try {
-                        const attemptRes = await getLatestQuizAttempt(res.data._id || quizId, {
-                            courseId,
-                            enrollmentId,
-                            batchId
-                        });
-                        if (attemptRes?.data) {
-                            setResult(attemptRes.data);
-                            if(attemptRes.data.policy?.left===0){
-                                setIsStarted(true);
-                                setIsCompleted(true);
-                            }
-                            if (attemptRes.data.submittedAnswers) {
-                                setSelectedAnswers(attemptRes.data.submittedAnswers);
-                            }
-                        }
-                    } catch (err) {
-                        console.log("No previous attempt found", err);
+                setActiveQuestions(prepareQuizQuestions(res.data));
+                if (!viewStudent) {
+                    const attempt = await getLatestQuizAttempt(res.data?._id || quizId, { courseId, enrollmentId, batchId });
+                    if (!cancelled && attempt?.data) {
+                        setResult(attempt.data);
+                        setIsCompleted(true);
+                        setIsStarted(true);
+                        setSelectedAnswers(attempt.data.submittedAnswers || {});
                     }
                 }
             } catch (error) {
-                console.error("Failed to fetch quiz", error);
-            } finally {
-                setLoading(false);
-            }
+                if (!cancelled) console.error('Failed to load quiz or attempt', error);
+            } finally { if (!cancelled) setLoading(false); }
         };
-        fetchQuizAndAttempt();
-    }, [quizId]);
+        load();
+        return () => { cancelled = true; };
+    }, [quizId, courseId, enrollmentId, batchId, viewStudent, suppliedResult]);
 
     // Derived states
     const questions = activeQuestions.length > 0 ? activeQuestions : (quizData?.questions || []);
     const totalQuestions = questions.length;
     const progress = totalQuestions > 0 ? ((currentQuestionIndex) / totalQuestions) * 100 : 0;
     const currentQuestion = questions[currentQuestionIndex];
-    const isFullScore = (result?.percentage !== undefined ? Number(result.percentage) >= 100 : false) || 
+    const isFullScore = (result?.percentage !== undefined ? Number(result.percentage) >= 100 : false) ||
         (result?.totalPossibleScore > 0 && Number(result?.score) >= Number(result?.totalPossibleScore));
 
     // Load saved option if navigating backward? We only go forward for now.
@@ -158,7 +154,7 @@ const QuizTakePage = () => {
     const handleSubmit = async (finalAnswers) => {
         setSubmitting(true);
         try {
-            const res = await submitQuiz(quizData?._id||quizId, {
+            const res = await submitQuiz(quizData?._id || quizId, {
                 courseId,
                 enrollmentId,
                 batchId,
@@ -175,17 +171,20 @@ const QuizTakePage = () => {
         }
     };
 
-    const exhausted=result?.policy?.left===0;
-    const requestExtra=async()=>{
-        setSubmitting(true);
-        try{
-            await api.post("/quizzes/"+quizData._id+"/request",{enrollmentId,message:reason.trim()});
-            setResult(prev=>({...prev,policy:{...prev.policy,pending:true}}));
-            toast.success("Request submitted");
-        }catch(err){toast.error(err.response?.data?.message||"Could not send request")}
-        finally{setSubmitting(false)}
+    const canRetry = !(location.state?.viewStudent || queryParams.get('viewStudent') === 'true') && (isAdminView || (result?.canRetry ?? (quizData?.allowRetry !== false && (result?.attemptsUsed || result?.attemptNumber || 0) < (quizData?.maximumAttempts || 1))));
+    const exhausted = !isAdminView && isCompleted && !canRetry;
+    const requestExtra = async () => {
+        if (requestPending || result?.policy?.pending) return;
+        setRequestPending(true);
+        try {
+            await api.post('/quizzes/' + (quizData?._id || quizId) + '/request', { enrollmentId, message: reason });
+            setResult(previous => ({ ...previous, policy: { ...previous?.policy, pending: true } }));
+            toast.success('Request sent to your reviewer');
+        } catch (error) { toast.error(error.response?.data?.message || 'Could not send request'); }
+        finally { setRequestPending(false); }
     };
     const handleRetry = () => {
+        if (!canRetry) return;
         if (quizData) {
             const reshuffled = prepareQuizQuestions(quizData);
             setActiveQuestions(reshuffled);
@@ -558,11 +557,12 @@ const QuizTakePage = () => {
                             </button>
                             <div className="flex gap-2.5 sm:gap-3 w-full sm:w-auto">
                                 <button
-                                    disabled={exhausted} hidden={exhausted} onClick={() => { setShowReview(false); handleRetry(); }}
+                                    disabled={!canRetry}
+                                    onClick={() => { setShowReview(false); handleRetry(); }}
                                     className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 border-2 border-[#3758EE] text-[#3758EE] font-bold text-xs sm:text-sm rounded-xl hover:bg-blue-50 transition-colors whitespace-nowrap"
                                 >
                                     <RotateCcw size={15} />
-                                    <span>Retry Quiz</span>
+                                    <span>{canRetry ? 'Retry Quiz' : 'No attempts remaining'}</span>
                                 </button>
                                 <button
                                     onClick={handleContinue}
@@ -585,7 +585,7 @@ const QuizTakePage = () => {
                                 {result?.isPassed ? 'Quiz Passed! 🎊' : 'Needs Improvement 📚'}
                             </h2>
                             <p className="text-[#64748B] text-xs sm:text-sm md:text-base px-2">
-                                {result?.isPassed ? 'Great effort! Here is your result.' : 'Review the material to improve your score. The next lecture is unlocked.'}
+                                {result?.isPassed ? 'Great effort! Here is your result.' : (quizData?.requirePassingScoreToContinue ? 'Pass this quiz to continue to the next lecture.' : 'Review the material to improve your score.')}
                             </p>
                         </div>
 
@@ -630,10 +630,10 @@ const QuizTakePage = () => {
 
                         {exhausted && !isFullScore && !isAdminView && !location.state?.viewStudent && (
                             <div className="w-full mb-5 rounded-xl border border-slate-200 p-4 text-left">
-                                {result.policy.pending?<p role="status">Extra attempt requested · Pending review</p>:<>
+                                {result?.policy?.pending?<p role="status">Extra attempt requested · Pending review</p>:<>
                                     <label className="block text-sm font-semibold">Reason for an extra attempt
                                     <textarea maxLength={1000} className="block w-full my-3 p-3 rounded-lg border border-slate-300" value={reason} onChange={e=>setReason(e.target.value)} /></label>
-                                    <button className="rounded-lg bg-blue-600 px-4 py-2 text-white text-sm disabled:opacity-50" disabled={!reason.trim()||submitting} onClick={requestExtra}>Request extra attempt</button>
+                                    <button className="rounded-lg bg-blue-600 px-4 py-2 text-white text-sm disabled:opacity-50" disabled={!reason.trim()||requestPending||submitting} onClick={requestExtra}>Request extra attempt</button>
                                 </>}
                             </div>
                         )}
@@ -647,11 +647,12 @@ const QuizTakePage = () => {
 
                         <div className="w-full flex flex-row gap-2.5 sm:gap-4 justify-center">
                             <button
-                                disabled={exhausted} hidden={exhausted} onClick={handleRetry}
+                                disabled={!canRetry}
+                                onClick={handleRetry}
                                 className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3.5 border-2 border-[#3758EE] text-[#3758EE] font-bold text-xs sm:text-sm md:text-[15px] rounded-xl hover:bg-blue-50 transition-colors whitespace-nowrap min-w-0 sm:min-w-[140px]"
                             >
                                 <RotateCcw size={16} />
-                                <span>Retry Quiz</span>
+                                <span>{canRetry ? 'Retry Quiz' : 'No attempts remaining'}</span>
                             </button>
                             <button
                                 onClick={handleContinue}

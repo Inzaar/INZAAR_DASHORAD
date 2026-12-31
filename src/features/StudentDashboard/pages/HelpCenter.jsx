@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/layouts/SideBar';
 import Navbar from '@/components/layouts/NavBar';
-import { useNavigate } from 'react-router-dom';
+
 import GradiantButton from '@/components/ui/buttons/GradiantButton';
 import { Plus, Minus, ChevronDown, Loader2 } from 'lucide-react';
 import { getAllCourses, getCourseDetails } from '@/api/course';
@@ -13,7 +13,7 @@ import { useUnsavedWarning } from '@/hooks/useUnsavedWarning';
 import UnsavedChangesModal from '@/components/shared/UnsavedChangesModal';
 
 const HelpCenter = () => {
-    const navigate = useNavigate();
+
     const { user } = useAuth();
     const { t } = useTranslation();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -60,22 +60,25 @@ const HelpCenter = () => {
         }
     };
 
-    const [complaintType, setComplaintType] = useState({
-        course: false,
-        lecture: false
-    });
+    const [complaintType] = useState({
+  course: false,
+  lecture: false
+});
+
+// Data State
 
     // Data State
-    const [courses, setCourses] = useState([]);
-    const [lectures, setLectures] = useState([]);
-    const [selectedCourse, setSelectedCourse] = useState('');
-    const [selectedLecture, setSelectedLecture] = useState('');
-    const [loadingCourses, setLoadingCourses] = useState(false);
-    const [loadingLectures, setLoadingLectures] = useState(false);
+    // Data State
+const [, setCourses] = useState([]);
+    const [, setLectures] = useState([]);
+    const [selectedCourse] = useState('');
+    const [, setSelectedLecture] = useState('');
+    const [, setLoadingCourses] = useState(false);
+    const [, setLoadingLectures] = useState(false);
+
+// Dropdown Open State
 
     // Dropdown Open State
-    const [isCourseDropdownOpen, setIsCourseDropdownOpen] = useState(false);
-    const [isLectureDropdownOpen, setIsLectureDropdownOpen] = useState(false);
 
     // Fetch enrolled courses
     useEffect(() => {
@@ -116,23 +119,7 @@ const HelpCenter = () => {
         fetchLectures();
     }, [selectedCourse, complaintType.lecture]);
 
-    const handleCheckboxChange = (type) => {
-        setComplaintType(prev => ({
-            ...prev,
-            [type]: !prev[type]
-        }));
-    };
-
     // Helper to get course/lecture names
-    const getSelectedCourseName = () => {
-        const course = courses.find(c => (c._id || c.id) === selectedCourse);
-        return course ? (course.title || course.courseId?.title) : "Choose a course...";
-    };
-
-    const getSelectedLectureName = () => {
-        const lecture = lectures.find(l => (l._id || l.id) === selectedLecture);
-        return lecture ? `Lec ${lecture.lectureNo}: ${lecture.title}` : "Choose a lecture...";
-    };
 
     const faqs = [
         {
@@ -226,7 +213,7 @@ const HelpCenter = () => {
                             {activeTab === 'contact' && (
                                 <div className="animate-in fade-in duration-300">
                                     <a
-                                        href="mailto:inzaar.edu.support@gmail.com"
+                                        href="mailto:support.iep@inzaar.org"
                                         className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold text-gray-700 hover:text-purple-600 transition-colors break-all mb-2.5 sm:mb-4 group"
                                     >
                                         <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 group-hover:bg-purple-100 transition-colors">
@@ -234,7 +221,7 @@ const HelpCenter = () => {
                                                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                                             </svg>
                                         </span>
-                                        <span>inzaar.edu.support@gmail.com</span>
+                                        <span>support.iep@inzaar.org</span>
                                     </a>
 
                                     <div className="bg-white rounded-2xl border border-[#EAEDF2] p-4 sm:p-6 md:p-8 shadow-sm">
@@ -271,7 +258,7 @@ const HelpCenter = () => {
                                             {/* Complaint Category Checkboxes */}
                                             {/* <div className="space-y-4 pt-2">
                                                 <p className="text-sm font-semibold text-gray-700 mb-3">Is your complaint related to:</p>
-                                                
+
                                                 <div className="flex flex-col sm:flex-row gap-4 sm:gap-8">
                                                     <label className="flex items-center gap-3 cursor-pointer group">
                                                         <div className="relative flex items-center justify-center">
@@ -306,7 +293,7 @@ const HelpCenter = () => {
                                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-300">
                                                     <div className="space-y-1.5 relative">
                                                         <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Select Course <span className="text-purple-500">*</span></label>
-                                                        <div 
+                                                        <div
                                                             className={`relative h-10 w-full px-3 bg-gray-50/50 border rounded-xl flex items-center justify-between cursor-pointer transition-all hover:border-purple-300 ${isCourseDropdownOpen ? 'border-purple-500 ring-2 ring-purple-500/10 bg-white' : 'border-gray-200'}`}
                                                             onClick={() => {
                                                                 setIsCourseDropdownOpen(!isCourseDropdownOpen);
@@ -347,7 +334,7 @@ const HelpCenter = () => {
                                                             <label className={`text-[11px] font-bold uppercase tracking-wider ${!selectedCourse ? 'text-gray-300' : 'text-gray-500'}`}>
                                                                 Select Lecture <span className="text-purple-500">*</span>
                                                             </label>
-                                                            <div 
+                                                            <div
                                                                 className={`relative h-10 w-full px-3 border rounded-xl flex items-center justify-between transition-all ${!selectedCourse ? 'bg-gray-50 border-gray-100 cursor-not-allowed' : 'bg-gray-50/50 hover:border-purple-300 cursor-pointer'} ${isLectureDropdownOpen ? 'border-purple-500 ring-2 ring-purple-500/10 bg-white' : 'border-gray-200'}`}
                                                                 onClick={() => {
                                                                     if (!selectedCourse) return;
@@ -401,8 +388,8 @@ const HelpCenter = () => {
                                             </div>
 
                                             <div className="flex justify-end pt-2 sm:pt-4">
-                                                <GradiantButton 
-                                                    type="submit" 
+                                                <GradiantButton
+                                                    type="submit"
                                                     disabled={submitting}
                                                     className="w-full sm:w-auto px-6 sm:px-10 py-2.5 rounded-lg text-xs sm:text-sm font-medium shadow-lg shadow-purple-500/20 flex items-center justify-center gap-2"
                                                 >

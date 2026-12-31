@@ -3,17 +3,15 @@ import { cn } from "@/lib/utils";
 import { Link, useNavigate } from 'react-router-dom';
 import img from '@/assets/images/course.png';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-hot-toast';
 
 const CourseCard = ({
-    title = "Course Title",
-    image = img,
-    completed = 0,
-    total = 0,
-    className,
-    id,
-    enrollmentId,
-    batchStartDate
+  title = "Course Title",
+  image = img,
+  completed = 0,
+  total = 0,
+  className,
+  id,
+  enrollmentId
 }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -43,7 +41,7 @@ const CourseCard = ({
 
             {/* Content Section */}
             <div className="flex flex-col gap-1.5 sm:gap-2 min-w-0 w-full overflow-hidden">
-                <h3 
+                <h3
                     className="font-bold text-sm sm:text-md text-black leading-snug sm:leading-normal pb-0.5 sm:pb-1 truncate w-full block"
                     title={title}
                 >

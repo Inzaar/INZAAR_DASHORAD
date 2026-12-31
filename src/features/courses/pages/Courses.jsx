@@ -203,50 +203,6 @@ const Courses = () => {
         }
     };
 
-    const getPageNumbers = () => {
-        const pages = [];
-        const maxVisible = 5; // Max visible page buttons (excluding prev/next)
-
-        if (totalPages <= maxVisible) {
-            for (let i = 1; i <= totalPages; i++) {
-                pages.push(i);
-            }
-        } else {
-            // Always show first page
-            pages.push(1);
-
-            if (currentPage > 3) {
-                pages.push('ellipsis-start');
-            }
-
-            // Logic for middle pages
-            let start = Math.max(2, currentPage - 1);
-            let end = Math.min(totalPages - 1, currentPage + 1);
-
-            // Adjust window if close to boundaries
-            if (currentPage <= 3) {
-                end = 4;
-            }
-            if (currentPage >= totalPages - 2) {
-                start = totalPages - 3;
-            }
-
-            for (let i = start; i <= end; i++) {
-                if (i > 1 && i < totalPages) {
-                    pages.push(i);
-                }
-            }
-
-            if (currentPage < totalPages - 2) {
-                pages.push('ellipsis-end');
-            }
-
-            // Always show last page
-            pages.push(totalPages);
-        }
-        return pages;
-    };
-
     return (
         <div className="h-screen  w-screen flex items-center justify-center">
             <div className="relative w-full max-w-[1920px] max-h-[1680px] mx-auto flex flex-col bg-white font-sans text-slate-800 h-screen overflow-hidden gap-4">
@@ -338,10 +294,10 @@ const Courses = () => {
 
                             {!loading && totalPages > 1 && (
                                 <div className="w-full flex items-center justify-end lg:justify-end mt-auto pt-6 pb-2 gap-1">
-                                    <CustomPagination 
-                                        currentPage={currentPage} 
-                                        totalPages={totalPages} 
-                                        onPageChange={handlePageChange} 
+                                    <CustomPagination
+                                        currentPage={currentPage}
+                                        totalPages={totalPages}
+                                        onPageChange={handlePageChange}
                                     />
                                 </div>
                             )}

@@ -9,7 +9,7 @@ import UserCard from '../components/UserCard';
 import { Search, Plus, ChevronDown, MoreVertical, X, Loader, Eye, EyeOff, LayoutGrid } from 'lucide-react';
 import { BiFilterAlt } from 'react-icons/bi';
 import { useNavigate } from 'react-router-dom';
-import { getManagementProfiles, adminCreateManagement, getAllUsers } from '@/api/user';
+import { getManagementProfiles, adminCreateManagement } from '@/api/user';
 import { checkUsername, checkEmail } from '@/api/auth';
 import { useUnsavedWarning } from '@/hooks/useUnsavedWarning';
 import UnsavedChangesModal from '@/components/shared/UnsavedChangesModal';
@@ -44,7 +44,7 @@ const ManagementsPage = ({ genderFilter = "All" }) => {
 
     // Add Management Modal State
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+
     const [newManagement, setNewManagement] = useState({
         firstname: '',
         lastname: '',
@@ -57,7 +57,7 @@ const ManagementsPage = ({ genderFilter = "All" }) => {
         assignedFeatures: []
     });
     const [showPassword, setShowPassword] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [, setIsSubmitting] = useState(false);
     const [formError, setFormError] = useState('');
     const [passwordError, setPasswordError] = useState('');
     const [usernameError, setUsernameError] = useState('');
@@ -141,20 +141,9 @@ const ManagementsPage = ({ genderFilter = "All" }) => {
         return () => clearTimeout(delayDebounceFn);
     }, [newManagement.email, isAddModalOpen]);
 
-    const availableFeatures = [
-        "Calendar",
-        "Courses Management",
-        "Student Profiles",
-        "Batches",
-        "Management",
-        "Student Reports",
-        "Moderator Reports",
-        "Course Reports"
-    ];
-
     const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
-    const fetchManagementsData = async () => {
+    const fetchManagementsData = React.useCallback(async () => {
         try {
             setIsLoading(true);
             const res = await getManagementProfiles(currentPage, 6, searchText, statusFilter, genderFilter, fromDate, toDate, searchType);
@@ -173,28 +162,19 @@ const ManagementsPage = ({ genderFilter = "All" }) => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [currentPage, fromDate, genderFilter, searchText, searchType, statusFilter, toDate]);
 
     useEffect(() => {
         setCurrentPage(1);
         setStatusFilter("");
-        fetchManagementsData();
     }, [genderFilter]);
 
-    useEffect(() => {
-        fetchManagementsData();
-    }, [currentPage, statusFilter, fromDate, toDate]);
+    useEffect(() => { setCurrentPage(1); }, [searchText, searchType]);
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            if (currentPage !== 1) {
-                setCurrentPage(1);
-            } else {
-                fetchManagementsData();
-            }
-        }, 300);
+        const timer = setTimeout(() => fetchManagementsData(), 300);
         return () => clearTimeout(timer);
-    }, [searchText, searchType]);
+    }, [fetchManagementsData]);
 
     const handleSearchClick = () => {
         setCurrentPage(1);
@@ -214,15 +194,6 @@ const ManagementsPage = ({ genderFilter = "All" }) => {
         } else {
             setSearchText(val);
         }
-    };
-
-    const handleFeatureToggle = (feature) => {
-        setNewManagement(prev => {
-            const features = prev.assignedFeatures.includes(feature)
-                ? prev.assignedFeatures.filter(f => f !== feature)
-                : [...prev.assignedFeatures, feature];
-            return { ...prev, assignedFeatures: features };
-        });
     };
 
     const handleAddManagement = async (e) => {
@@ -337,9 +308,9 @@ const ManagementsPage = ({ genderFilter = "All" }) => {
         }
     };
 
-    const activeCount = managements.filter(m => m.status === 'active' || m.status === undefined).length;
-    const inactiveCount = managements.filter(m => m.status === 'in-active').length;
-    const poolCount = managements.filter(m => m.status === 'pending').length;
+    managements.filter(m => m.status === 'active' || m.status === undefined).length;
+    managements.filter(m => m.status === 'in-active').length;
+    managements.filter(m => m.status === 'pending').length;
 
     const stats = [
         { title: `Total ${genderFilter === 'All' ? '' : genderFilter + ' '}Managements`, value: (statsData?.totalManagements || 0).toString(), trend: "2.4%", trendDirection: "up", trendText: "vs last month", type: "" },
@@ -382,7 +353,7 @@ const ManagementsPage = ({ genderFilter = "All" }) => {
                                 <GradiantButton
                                     onClick={() => {
                                         setIsAddModalOpen(true);
-                                        setModalStep(1);
+
                                     }}
                                     className="w-9 h-9 sm:w-auto sm:px-5 sm:py-2.5 bg-[#3758EE] text-white font-medium rounded-xl sm:rounded-lg hover:bg-blue-700 shadow-md sm:shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2 transition-all active:scale-95 shrink-0"
                                 >
@@ -713,10 +684,10 @@ const ManagementsPage = ({ genderFilter = "All" }) => {
                                 {/* Pagination */}
                                 {totalPages > 1 && (
                                     <div className="flex justify-center sm:justify-end items-center mt-4 sm:mt-6 xl:mt-auto mb-1">
-                                        <CustomPagination 
-                                            currentPage={currentPage} 
-                                            totalPages={totalPages} 
-                                            onPageChange={(p) => { if (!isLoading) setCurrentPage(p); }} 
+                                        <CustomPagination
+                                            currentPage={currentPage}
+                                            totalPages={totalPages}
+                                            onPageChange={(p) => { if (!isLoading) setCurrentPage(p); }}
                                         />
                                     </div>
                                 )}

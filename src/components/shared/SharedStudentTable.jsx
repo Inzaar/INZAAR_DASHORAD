@@ -8,16 +8,19 @@ import { CustomPagination } from '@/components/ui/Pagination';
 import { useAuth } from '@/context/AuthContext';
 
 const SharedStudentTable = ({
-    students = [],
-    loading = false,
-    pagination = { page: 1, limit: 5, totalPages: 1 },
-    onPageChange,
-    title = "Students List",
-    showDropdown = false,
-    hasContainer = true,
-    showTitle = true,
-    visibleColumns: propVisibleColumns,
-    hidePagination = false
+  students = [],
+  loading = false,
+  pagination = {
+    page: 1,
+    limit: 5,
+    totalPages: 1
+  },
+  onPageChange,
+  title = "Students List",
+  hasContainer = true,
+  showTitle = true,
+  visibleColumns: propVisibleColumns,
+  hidePagination = false
 }) => {
     const navigate = useNavigate();
     const { t } = useTranslation();
@@ -72,23 +75,6 @@ const SharedStudentTable = ({
     };
 
     // Generate page numbers for pagination
-    const getPageNumbers = () => {
-        const pages = [];
-        const total = pagination.totalPages;
-        const current = pagination.page;
-        if (total <= 5) {
-            for (let i = 1; i <= total; i++) pages.push(i);
-        } else {
-            pages.push(1);
-            if (current > 3) pages.push('...');
-            for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) {
-                pages.push(i);
-            }
-            if (current < total - 2) pages.push('...');
-            pages.push(total);
-        }
-        return pages;
-    };
 
     const content = (
         <>
@@ -138,8 +124,8 @@ const SharedStudentTable = ({
                                     <tr key={student.id} className="bg-[#F8F9FA] transition-colors group">
                                         {visibleColumns.name && (
                                             <td className="py-1.5 sm:py-2.5 xl:py-3.5 px-2 sm:px-3 print:py-1 print:border print:border-black first:rounded-l-xl last:rounded-r-xl print:rounded-none text-center">
-                                                <span 
-                                                    className="text-xs sm:text-[13px] xl:text-[14px] font-medium text-gray-800 block max-w-[120px] sm:max-w-[140px] truncate mx-auto" 
+                                                <span
+                                                    className="text-xs sm:text-[13px] xl:text-[14px] font-medium text-gray-800 block max-w-[120px] sm:max-w-[140px] truncate mx-auto"
                                                     title={student.name}
                                                 >
                                                     {t(student.name?.trim().replace(/\s+/g, ' '), student.name)}
@@ -148,8 +134,8 @@ const SharedStudentTable = ({
                                         )}
                                         {visibleColumns.studentId && (
                                             <td className="py-1.5 sm:py-2.5 xl:py-3.5 px-2 sm:px-3 print:py-1 print:border print:border-black first:rounded-l-xl last:rounded-r-xl print:rounded-none text-center">
-                                                <span 
-                                                    className="text-xs sm:text-[13px] xl:text-[14px] text-gray-800 block max-w-[100px] sm:max-w-[110px] truncate mx-auto" 
+                                                <span
+                                                    className="text-xs sm:text-[13px] xl:text-[14px] text-gray-800 block max-w-[100px] sm:max-w-[110px] truncate mx-auto"
                                                     title={student.studentId || '-'}
                                                 >
                                                     {student.studentId || '-'}
@@ -158,8 +144,8 @@ const SharedStudentTable = ({
                                         )}
                                         {visibleColumns.contact && (
                                             <td className="py-1.5 sm:py-2.5 xl:py-3.5 px-2 sm:px-3 print:py-1 print:border print:border-black first:rounded-l-xl last:rounded-r-xl print:rounded-none text-center">
-                                                <span 
-                                                    className="text-[11px] sm:text-xs xl:text-[13px] text-gray-800 leading-tight block max-w-[130px] sm:max-w-[160px] truncate mx-auto" 
+                                                <span
+                                                    className="text-[11px] sm:text-xs xl:text-[13px] text-gray-800 leading-tight block max-w-[130px] sm:max-w-[160px] truncate mx-auto"
                                                     title={student.email}
                                                 >
                                                     {student.email}
@@ -168,8 +154,8 @@ const SharedStudentTable = ({
                                         )}
                                         {visibleColumns.phone && (
                                             <td className="py-1.5 sm:py-2.5 xl:py-3.5 px-2 sm:px-3 print:py-1 print:border print:border-black first:rounded-l-xl last:rounded-r-xl print:rounded-none text-center">
-                                                <span 
-                                                    className="text-[11px] sm:text-xs xl:text-[13px] text-gray-800 block max-w-[110px] sm:max-w-[130px] truncate mx-auto" 
+                                                <span
+                                                    className="text-[11px] sm:text-xs xl:text-[13px] text-gray-800 block max-w-[110px] sm:max-w-[130px] truncate mx-auto"
                                                     title={student.phone}
                                                 >
                                                     {student.phone}
@@ -186,8 +172,8 @@ const SharedStudentTable = ({
                                                                 const fullTitle = rawTitle === "new" ? t("new_badge", "new") : t(rawTitle, rawTitle);
                                                                 const displayTitle = truncateWords(fullTitle, 2);
                                                                 return (
-                                                                    <span 
-                                                                        key={idx} 
+                                                                    <span
+                                                                        key={idx}
                                                                         title={fullTitle}
                                                                         className="text-[11px] sm:text-xs xl:text-[13px] text-[#6366F1] print:text-black underline cursor-pointer hover:text-blue-800 decoration-1 underline-offset-2 block max-w-[130px] sm:max-w-[150px] truncate mx-auto"
                                                                     >
@@ -265,7 +251,6 @@ const SharedStudentTable = ({
                                             </td>
                                         )}
 
-
                                         {visibleColumns.loginFrequency && (
                                             <td className="py-1.5 sm:py-2.5 xl:py-3.5 px-2 sm:px-3 print:py-1 print:border print:border-black first:rounded-l-xl last:rounded-r-xl print:rounded-none text-center">
                                                 <span className="text-xs sm:text-[13px] xl:text-[14px] text-gray-800 block max-w-[130px] truncate mx-auto" title={student.loginFrequency || '-'}>{student.loginFrequency || '-'}</span>
@@ -296,10 +281,10 @@ const SharedStudentTable = ({
                     {/* Pagination */}
                     {!hidePagination && pagination && pagination.totalPages > 1 && (
                         <div className="flex justify-center sm:justify-end items-center mt-4 sm:mt-6 xl:mt-auto print:hidden">
-                            <CustomPagination 
-                                currentPage={pagination.page} 
-                                totalPages={pagination.totalPages} 
-                                onPageChange={onPageChange} 
+                            <CustomPagination
+                                currentPage={pagination.page}
+                                totalPages={pagination.totalPages}
+                                onPageChange={onPageChange}
                             />
                         </div>
                     )}

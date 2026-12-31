@@ -26,7 +26,7 @@ const AdminCoursesPage = () => {
     const [courses, setCourses] = useState([]);
     const [courseStats, setCourseStats] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(8);
+    const [itemsPerPage] = useState(8);
     const [loading, setLoading] = useState(true);
 
     const toggleSidebar = () => {
@@ -64,7 +64,7 @@ const AdminCoursesPage = () => {
                     time: `${course.totalLectures || 0} Lectures (${course.totalTime || course.duration || "N/A"})`,
                     description: course.description || "Learn the concepts step-by-step.",
                     thumbnail: course.thumbnail || null,
-                    status: (course.status || '').toLowerCase() === 'draft' ? 'Draft' : 
+                    status: (course.status || '').toLowerCase() === 'draft' ? 'Draft' :
                             (course.status || '').toLowerCase() === 'inactive' ? 'Inactive' : 'Active'
                 }));
                 setCourses(mappedCourses);
@@ -250,9 +250,9 @@ const AdminCoursesPage = () => {
                             </div>
 
                             {/* Departments Modal */}
-                            <DepartmentsModal 
-                                isOpen={isDepartmentsModalOpen} 
-                                onClose={() => setIsDepartmentsModalOpen(false)} 
+                            <DepartmentsModal
+                                isOpen={isDepartmentsModalOpen}
+                                onClose={() => setIsDepartmentsModalOpen(false)}
                             />
 
                             {/* Stats Grid */}
@@ -366,10 +366,10 @@ const AdminCoursesPage = () => {
                                 {/* Pagination */}
                                 {Math.ceil(filteredCourses.length / itemsPerPage) > 1 && (
                                     <div className="flex justify-center sm:justify-end items-center mt-5 sm:mt-12 w-full">
-                                        <CustomPagination 
-                                            currentPage={currentPage} 
-                                            totalPages={Math.ceil(filteredCourses.length / itemsPerPage)} 
-                                            onPageChange={(p) => setCurrentPage(p)} 
+                                        <CustomPagination
+                                            currentPage={currentPage}
+                                            totalPages={Math.ceil(filteredCourses.length / itemsPerPage)}
+                                            onPageChange={(p) => setCurrentPage(p)}
                                         />
                                     </div>
                                 )}

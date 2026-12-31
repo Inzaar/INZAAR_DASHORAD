@@ -24,14 +24,14 @@ const ManagementDetails = () => {
   const { state } = useLocation();
   const { user } = useAuth();
   const [profileData, setProfileData] = useState(state?.moderator ? { user: state.moderator } : null);
-  const [loading, setLoading] = useState(!state?.moderator);
+  const [, setLoading] = useState(!state?.moderator);
   const [open, setOpen] = useState(false);
   const [profileButton, setProfileButton] = useState('Profile');
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [isDeactivateModalOpen, setIsDeactivateModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
-  const [selectedBatchCourse, setSelectedBatchCourse] = useState(null);
+
   const dropdownRef = useRef(null);
   // ✅ outside click close
   useEffect(() => {
@@ -65,10 +65,6 @@ const ManagementDetails = () => {
       fetchProfileData();
     }
   }, [id]);
-
-  const handleprofilebutton = (e) => {
-    setProfileButton(e.target.value);
-  };
 
   const fetchProfileData = async () => {
     try {
@@ -150,8 +146,6 @@ const ManagementDetails = () => {
   if (!user) {
     navigate("/login");
   }
-
-
 
   return (
     <div className="h-screen w-screen flex items-center justify-center">

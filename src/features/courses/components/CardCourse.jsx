@@ -3,7 +3,7 @@ import { getBatchesByCourse } from "@/api/batch";
 import { getMyCourses } from "@/api/enrollment";
 import GradiantButton from "@/components/ui/buttons/GradiantButton";
 import Card from "@/components/ui/Card";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import img from "@/assets/images/course.png"
 import { useTranslation } from "react-i18next";
@@ -375,7 +375,7 @@ const CardCourse = ({ course, isAdmin = false }) => {
 
                   const isEnrollmentUpcoming = enrollmentStart && now < enrollmentStart;
                   const isEnrollmentClosed = enrollmentEnd && now > enrollmentEnd;
-                  const isEnrollmentOpen = !isEnrollmentUpcoming && !isEnrollmentClosed;
+                  !isEnrollmentUpcoming && !isEnrollmentClosed;
 
                   const isDisabled = !isBatchEnrolled && (isEnrollmentUpcoming || isEnrollmentClosed);
 

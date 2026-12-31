@@ -19,7 +19,11 @@ import ModeratorProfile from "./ModeratorProfile";
 //     )
 // }
 // export default ModeratorProfileComponent;
-function ModeratorProfileComponent({ profileData, setProfileData, type = 'moderator', onEditClick }) {
+function ModeratorProfileComponent({
+  profileData,
+  type = 'moderator',
+  onEditClick
+}) {
     const [pendingProfileImage, setPendingProfileImage] = React.useState(null);
 
     return (

@@ -28,7 +28,7 @@ const DepartmentsModal = ({ isOpen, onClose }) => {
         try {
             const res = await getAllDepartments();
             setDepartments(res.data || []);
-        } catch (error) {
+        } catch {
             toast.error("Failed to fetch departments");
         } finally {
             setLoading(false);
@@ -38,7 +38,7 @@ const DepartmentsModal = ({ isOpen, onClose }) => {
     const handleAdd = async (e) => {
         e.preventDefault();
         if (!newName.trim()) return;
-        
+
         try {
             await createDepartment(newName.trim());
             toast.success("Department added successfully");
@@ -70,7 +70,7 @@ const DepartmentsModal = ({ isOpen, onClose }) => {
             toast.success("Department deleted");
             setDepartmentToDelete(null);
             fetchDepartments();
-        } catch (error) {
+        } catch {
             toast.error("Failed to delete department");
         }
     };
@@ -82,7 +82,7 @@ const DepartmentsModal = ({ isOpen, onClose }) => {
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
                 <div className="flex items-center justify-between p-5 border-b border-gray-100">
                     <h2 className="text-xl font-bold text-gray-900">Departments</h2>
-                    <button 
+                    <button
                         onClick={onClose}
                         className="p-2 hover:bg-gray-100 rounded-full transition-colors"
                     >
@@ -136,13 +136,13 @@ const DepartmentsModal = ({ isOpen, onClose }) => {
                                                     if (e.key === 'Escape') setEditingId(null);
                                                 }}
                                             />
-                                            <button 
+                                            <button
                                                 onClick={() => handleUpdate(dept._id)}
                                                 className="px-3 py-1 text-xs font-medium text-white bg-green-500 hover:bg-green-600 rounded"
                                             >
                                                 Save
                                             </button>
-                                            <button 
+                                            <button
                                                 onClick={() => setEditingId(null)}
                                                 className="px-3 py-1 text-xs font-medium text-gray-600 bg-gray-200 hover:bg-gray-300 rounded"
                                             >

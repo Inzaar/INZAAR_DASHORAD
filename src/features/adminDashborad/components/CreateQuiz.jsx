@@ -237,7 +237,7 @@ const CreateQuiz = ({ onBackToSelection, onComplete, courseId, quizId, initialDa
             };
             fetchQuiz();
         }
-    }, [quizId]);
+    }, [initialData?.selectedLecture, quizId]);
 
     const handleContinue = async () => {
         const totalSteps = quizId ? 3 : 4;
@@ -288,7 +288,7 @@ const CreateQuiz = ({ onBackToSelection, onComplete, courseId, quizId, initialDa
                     toast.dismiss(toastId);
                     return;
                 }
-                
+
                 const validOptions = q.options.filter(opt => opt.text && opt.text.trim());
                 if (validOptions.length < 2) {
                     toast.error(`Question ${i + 1} must have at least 2 valid options.`);
@@ -296,7 +296,7 @@ const CreateQuiz = ({ onBackToSelection, onComplete, courseId, quizId, initialDa
                     toast.dismiss(toastId);
                     return;
                 }
-                
+
                 const hasCorrect = validOptions.some(opt => opt.isCorrect);
                 if (!hasCorrect) {
                     toast.error(`Question ${i + 1} must have a correct option selected.`);
@@ -361,7 +361,6 @@ const CreateQuiz = ({ onBackToSelection, onComplete, courseId, quizId, initialDa
             setIsSaving(false);
         }
     };
-
 
     const handleBack = () => {
         if (currentStep > 1) {
@@ -516,7 +515,7 @@ const CreateQuiz = ({ onBackToSelection, onComplete, courseId, quizId, initialDa
                                     {currentStep > s.id ? <Check size={16} className="sm:w-[18px] sm:h-[18px]" /> : <span className="text-[12px] sm:text-[15px] font-bold">{s.id}</span>}
                                 </div>
                                 <span className={`absolute -bottom-6 sm:-bottom-8 text-[9.5px] sm:text-[13px] font-bold whitespace-nowrap transition-all duration-500
-                                    ${currentStep >= s.id ? 'text-[#0f172a]' : 'text-gray-400'} 
+                                    ${currentStep >= s.id ? 'text-[#0f172a]' : 'text-gray-400'}
                                     left-1/2 -translate-x-1/2`}
                                 >
                                     {s.label}
@@ -970,7 +969,7 @@ const CreateQuiz = ({ onBackToSelection, onComplete, courseId, quizId, initialDa
                                                         </div>
                                                     </div>
                                                 ))}
-                                                
+
                                                 {q.options.length < 4 && (
                                                     <div className="pt-1 sm:pt-2">
                                                         <button
@@ -1055,7 +1054,7 @@ const CreateQuiz = ({ onBackToSelection, onComplete, courseId, quizId, initialDa
                                                     </div>
                                                     <div
                                                         onClick={() => handleQuestionChange(q.id, 'shuffle', !q.shuffle)}
-                                                        className={`min-w-[40px] sm:min-w-[48px] h-5 sm:h-6 rounded-full relative cursor-pointer transition-all duration-300 
+                                                        className={`min-w-[40px] sm:min-w-[48px] h-5 sm:h-6 rounded-full relative cursor-pointer transition-all duration-300
                                                         ${q.shuffle ? 'bg-[#3758EE]' : 'bg-gray-200'}`}
                                                     >
                                                         <div className={`absolute top-0.5 sm:top-1 w-4 h-4 rounded-full bg-white shadow-sm transition-all duration-300

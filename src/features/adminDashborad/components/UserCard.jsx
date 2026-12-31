@@ -6,18 +6,17 @@ import defaultMaleImg from '@/assets/images/dummy-male.svg';
 import defaultFemaleImg from '@/assets/images/dummy-female.svg';
 
 const UserCard = ({
-    name = "User",
-    id,
-    image,
-    performance = "88%",
-    joiningDate = "7/10/2025",
-    email = "user@example.com",
-    phone = "(229) 555-0109",
-    status = "online",
-    performanceLabel = "Performance",
-    hideJoiningDate = false,
-    gender,
-    onViewClick
+  name = "User",
+  image,
+  performance = "88%",
+  joiningDate = "7/10/2025",
+  email = "user@example.com",
+  phone = "(229) 555-0109",
+  status = "online",
+  performanceLabel = "Performance",
+  hideJoiningDate = false,
+  gender,
+  onViewClick
 }) => {
     const displayImage = image || (gender?.toLowerCase() === 'female' ? defaultFemaleImg : defaultMaleImg);
 

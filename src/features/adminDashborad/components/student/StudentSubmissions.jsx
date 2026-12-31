@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 import { PaginationContent, PaginationItem, PaginationPrevious, PaginationNext, PaginationEllipsis, PaginationLink } from '@/components/ui/Pagination';
 
 const StudentSubmissions = ({ profileData }) => {
-    const enrolledCourses = profileData?.enrolledCourses || [];
+    const enrolledCourses = React.useMemo(() => profileData?.enrolledCourses || [], [profileData?.enrolledCourses]);
     const [selectedCourse, setSelectedCourse] = useState('All Courses');
     const [selectedCourseId, setSelectedCourseId] = useState('all');
 
@@ -78,7 +78,7 @@ const StudentSubmissions = ({ profileData }) => {
                 }
             }
         }
-    }, [submissionIdParam, submissionsData]);
+    }, [selectedSubmission, submissionIdParam, submissionsData]);
 
     const studentFullName = React.useMemo(() => {
         const first = profileData?.user?.firstname || profileData?.user?.firstName || '';
@@ -223,7 +223,7 @@ const StudentSubmissions = ({ profileData }) => {
     const coursesList = React.useMemo(() => {
         const list = [];
         const seenTitles = new Set();
-        
+
         // 1. From enrolledCourses
         (enrolledCourses || []).forEach(c => {
             const rawTitle = (c.title || '').trim();

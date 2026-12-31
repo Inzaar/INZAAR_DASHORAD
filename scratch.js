@@ -1,4 +1,4 @@
-const https = require('https');
+import https from 'node:https';
 https.get('https://restcountries.com/v3.1/all?fields=name,flags,idd,cca2', (res) => {
   let data = '';
   res.on('data', chunk => data += chunk);

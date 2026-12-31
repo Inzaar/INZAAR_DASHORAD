@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import RequestExtensionModal from './RequestExtensionModal';
 
 const AssignmentSubmitted = () => {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
     const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();

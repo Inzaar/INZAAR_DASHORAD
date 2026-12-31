@@ -11,7 +11,7 @@ import ProfileDesign from "./ProfileDesign";
 import { updateProfile, logout as apiLogout } from "@/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
-import { useNavigate } from "react-router-dom";
+
 import LogoutModal from "@/components/shared/LogoutModal";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, AlertTriangle } from "lucide-react";
@@ -30,7 +30,7 @@ function Profile({ userInfo, setUserPayload, userPayload, isLoading = false }) {
     const [errors, setErrors] = useState({});
     const { user, logout: contextLogout, checkAuth } = useAuth();
     const { fetchNotifications } = useNotification();
-    const navigate = useNavigate();
+
     const { t } = useTranslation();
 
     const initialDataRef = React.useRef(null);
@@ -64,7 +64,7 @@ function Profile({ userInfo, setUserPayload, userPayload, isLoading = false }) {
         if (initialDataRef.current) {
             try {
                 setUserPayload(JSON.parse(initialDataRef.current));
-            } catch (e) {
+            } catch {
                 setUserPayload(userInfo);
             }
         } else {
@@ -164,14 +164,14 @@ function Profile({ userInfo, setUserPayload, userPayload, isLoading = false }) {
             await updateProfile(payload);
             if (checkAuth) await checkAuth();
             if (fetchNotifications) await fetchNotifications(true);
-            
+
             const id = payload._id || 'guest';
             localStorage.removeItem(`profileDraft_${id}`);
-            
+
             toast.success("Profile updated successfully!");
             setIsDirty(false);
             initialDataRef.current = JSON.stringify(payload);
-            
+
             if (payload.password) {
                 setUserPayload(prev => ({...prev, password: '', hasUpdatedPassword: true}));
                 setOldPassword("");
@@ -272,19 +272,18 @@ function Profile({ userInfo, setUserPayload, userPayload, isLoading = false }) {
                         </div>
                     </div>
 
-
                     <div className="w-full flex flex-col gap-[12px]">
                         {/* buttons */}
                         <div className="max-w-[340px] w-full h-[40px] p-1 flex bg-gray-200 rounded-xl mt-[230px] min-[500px]:mt-[170px] min-[600px]:mt-[180px] min-[800px]:mt-2 shadow-inner">
                             {/* account button */}
-                            <div 
-                                onClick={() => handleTabClick("account")} 
+                            <div
+                                onClick={() => handleTabClick("account")}
                                 className={`cursor-pointer flex-1 h-[32px] flex items-center justify-center rounded-lg transition-all ${activeTab === "account" ? "bg-white shadow-sm" : "bg-transparent hover:bg-gray-100/50"}`}
                             >
                                 <span className={`font-sans font-medium text-xs sm:text-sm text-center ${activeTab === "account" ? "text-[#18181B] font-semibold" : "text-[#71717A]"}`}>{t('account', 'Account')}</span>
                             </div>
-                            <div 
-                                onClick={() => handleTabClick("other")} 
+                            <div
+                                onClick={() => handleTabClick("other")}
                                 className={`cursor-pointer flex-1 h-[32px] flex items-center justify-center rounded-lg transition-all ${activeTab === "other" ? "bg-white shadow-sm" : "bg-transparent hover:bg-gray-100/50"}`}
                             >
                                 <span className={`font-sans font-medium text-xs sm:text-sm text-center ${activeTab === "other" ? "text-[#18181B] font-semibold" : "text-[#71717A]"}`}>{t('other', 'Other')}</span>
@@ -397,17 +396,17 @@ function Profile({ userInfo, setUserPayload, userPayload, isLoading = false }) {
                                     {hasPreviousPassword ? "Confirm Password Change" : "Setup Password"}
                                 </h3>
                                 <p className="text-[14px] leading-relaxed text-gray-500 font-medium mb-4">
-                                    {hasPreviousPassword 
+                                    {hasPreviousPassword
                                         ? "Please enter your current password to confirm the changes."
                                         : "You are going to setup your password, please copy it and save for you to remember."}
                                 </p>
                                 {hasPreviousPassword && (
                                     <div className="relative w-full">
-                                        <input 
-                                            type={showOldPassword ? "text" : "password"} 
-                                            value={oldPassword} 
+                                        <input
+                                            type={showOldPassword ? "text" : "password"}
+                                            value={oldPassword}
                                             onChange={(e) => setOldPassword(e.target.value)}
-                                            placeholder="Current Password" 
+                                            placeholder="Current Password"
                                             className="w-full px-4 py-3 pr-10 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#3758EE] focus:border-transparent transition-all"
                                         />
                                         <button
@@ -437,7 +436,7 @@ function Profile({ userInfo, setUserPayload, userPayload, isLoading = false }) {
                 </div>,
                 document.body
             )}
-            
+
             {showSamePasswordModal && createPortal(
                 <div className="fixed inset-0 z-[10003] flex items-center justify-center p-4">
                     <div className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-all duration-150 ease-out animate-in fade-in fill-mode-both" onClick={() => setShowSamePasswordModal(false)} />

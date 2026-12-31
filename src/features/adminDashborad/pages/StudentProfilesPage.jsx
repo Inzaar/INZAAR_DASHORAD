@@ -10,7 +10,7 @@ import { Search, Plus, ChevronDown, MoreVertical, X, Eye, EyeOff, Loader } from 
 import { BiFilterAlt } from 'react-icons/bi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getStudentProfiles, adminCreateStudent } from '@/api/user';
-import { checkUsername, checkEmail } from '@/api/auth';
+
 import { useAuth } from '@/context/AuthContext';
 import {
     PaginationItem,
@@ -102,7 +102,7 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
 
     const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
-    const fetchStudentsData = async (pageToFetch = currentPage) => {
+    const fetchStudentsData = React.useCallback(async (pageToFetch = currentPage) => {
         try {
             setIsLoading(true);
             const res = await getStudentProfiles(pageToFetch, 10, searchText, statusFilter, genderFilter, fromDate, toDate, searchType, digestDate, cutoff, digestFrom);
@@ -124,7 +124,7 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [currentPage, fromDate, genderFilter, searchText, searchType, statusFilter, toDate, cutoff, digestDate, digestFrom]);
 
     const filteredStudents = useMemo(() => {
         if (!searchText || !searchText.trim()) return students;
@@ -153,67 +153,14 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
     useEffect(() => {
         setCurrentPage(1);
         setStatusFilter("");
-        fetchStudentsData(1);
-    }, [genderFilter, digestDate, cutoff, digestFrom]);
+    }, [genderFilter]);
+
+    useEffect(() => { setCurrentPage(1); }, [searchText, searchType]);
 
     useEffect(() => {
-        fetchStudentsData(currentPage);
-    }, [currentPage, statusFilter, fromDate, toDate]);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            if (currentPage !== 1) {
-                setCurrentPage(1);
-            } else {
-                fetchStudentsData(1);
-            }
-        }, 300);
+        const timer = setTimeout(() => fetchStudentsData(), 300);
         return () => clearTimeout(timer);
-    }, [searchText, searchType]);
-
-    useEffect(() => {
-        if (!isAddModalOpen) return;
-        if (!newStudent.username || newStudent.username.trim().length === 0) {
-            setUsernameError('');
-            return;
-        }
-        const delayDebounceFn = setTimeout(async () => {
-            try {
-                const res = await checkUsername(newStudent.username.trim());
-                if (!res.data?.data?.available) {
-                    setUsernameError('this username is already exist');
-                } else {
-                    setUsernameError('');
-                }
-            } catch (err) {
-                console.error(err);
-            }
-        }, 300);
-
-        return () => clearTimeout(delayDebounceFn);
-    }, [newStudent.username, isAddModalOpen]);
-
-    useEffect(() => {
-        if (!isAddModalOpen) return;
-        if (!newStudent.email || newStudent.email.trim().length === 0) {
-            setEmailError('');
-            return;
-        }
-        const delayDebounceFn = setTimeout(async () => {
-            try {
-                const res = await checkEmail(newStudent.email.trim());
-                if (!res.data?.data?.available) {
-                    setEmailError('this email is already exist');
-                } else {
-                    setEmailError('');
-                }
-            } catch (err) {
-                console.error(err);
-            }
-        }, 300);
-
-        return () => clearTimeout(delayDebounceFn);
-    }, [newStudent.email, isAddModalOpen]);
+    }, [fetchStudentsData]);
 
     const handleSearchClick = () => {
         if (currentPage !== 1) {
@@ -313,9 +260,9 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
         }
     };
 
-    const activeCount = students.filter(s => s.status === 'Active').length;
-    const inactiveCount = students.filter(s => s.status === 'Inactive').length;
-    const pendingCount = students.filter(s => s.status === 'Pending').length;
+    students.filter(s => s.status === 'Active').length;
+    students.filter(s => s.status === 'Inactive').length;
+    students.filter(s => s.status === 'Pending').length;
 
     const stats = [
         {
@@ -765,7 +712,7 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
                                                             </span>
                                                         </td>
                                                         <td className="py-2 sm:py-2.5 xl:py-4 px-2 sm:px-3 text-center">
-                                                            <span 
+                                                            <span
                                                                 className="text-xs sm:text-[13px] xl:text-[14px] font-medium text-gray-800 block max-w-[130px] sm:max-w-[140px] truncate mx-auto"
                                                                 title={student.name}
                                                             >
@@ -774,13 +721,13 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
                                                         </td>
                                                         <td className="py-2 sm:py-2.5 xl:py-4 px-2 sm:px-3 text-center">
                                                             <div className="flex flex-col items-center justify-center gap-0.5">
-                                                                <span 
+                                                                <span
                                                                     className="text-[11px] sm:text-xs xl:text-[13px] text-gray-800 leading-tight block max-w-[140px] sm:max-w-[160px] truncate mx-auto"
                                                                     title={student.email}
                                                                 >
                                                                     {student.email}
                                                                 </span>
-                                                                <span 
+                                                                <span
                                                                     className="text-[11px] sm:text-xs xl:text-[13px] text-gray-500 block max-w-[120px] sm:max-w-[130px] truncate mx-auto"
                                                                     title={student.phone}
                                                                 >
@@ -800,8 +747,8 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
                                                                             const words = String(fullTitle).trim().split(/\s+/);
                                                                             const displayTitle = words.length > 2 ? `${words.slice(0, 2).join(' ')}...` : fullTitle;
                                                                             return (
-                                                                                <span 
-                                                                                    key={idx} 
+                                                                                <span
+                                                                                    key={idx}
                                                                                     title={fullTitle}
                                                                                     className="text-[11px] sm:text-xs xl:text-[13px] text-[#6366F1] underline cursor-pointer hover:text-blue-800 decoration-1 underline-offset-2 block max-w-[130px] sm:max-w-[150px] truncate mx-auto"
                                                                                 >
@@ -851,10 +798,10 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
                                 {/* Pagination */}
                                 {totalPages > 1 && (
                                     <div className="flex justify-end items-center mt-auto mb-2">
-                                        <CustomPagination 
-                                            currentPage={currentPage} 
-                                            totalPages={totalPages} 
-                                            onPageChange={(p) => { if (!isLoading) setCurrentPage(p); }} 
+                                        <CustomPagination
+                                            currentPage={currentPage}
+                                            totalPages={totalPages}
+                                            onPageChange={(p) => { if (!isLoading) setCurrentPage(p); }}
                                         />
                                     </div>
                                 )}

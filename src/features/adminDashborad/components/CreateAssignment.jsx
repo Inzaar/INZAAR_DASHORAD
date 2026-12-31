@@ -2,7 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, Upload, Check, Lock, ChevronDown, FileText, X, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-const CreateAssignment = ({ onBackToSelection, onComplete, courseId, nextAssignmentNumber, initialData, lectures = [] }) => {
+const CreateAssignment = ({
+  onBackToSelection,
+  onComplete,
+  nextAssignmentNumber,
+  initialData,
+  lectures = []
+}) => {
     const isEditMode = Boolean(initialData);
 
     const [assignmentData, setAssignmentData] = useState({
@@ -299,7 +305,7 @@ const CreateAssignment = ({ onBackToSelection, onComplete, courseId, nextAssignm
                                 className="hidden"
                                 onChange={handleFileChange}
                             />
-                            <div 
+                            <div
                                 onDragOver={(e) => e.preventDefault()}
                                 onDrop={handleReferenceFileDrop}
                                 className="w-full py-6 sm:py-10 px-3 sm:px-6 border-2 border-dashed border-[#e2e8f0] bg-[#f8fafc]/50 rounded-xl sm:rounded-2xl flex flex-col items-center justify-center transition-all hover:bg-[#f8fafc]"

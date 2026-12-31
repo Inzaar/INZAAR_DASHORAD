@@ -1,7 +1,10 @@
 import React from 'react';
 import { X } from 'lucide-react';
 
-const Modal = ({ isOpen, onClose, children, title }) => {
+const Modal = ({
+  isOpen,
+  children
+}) => {
     if (!isOpen) return null;
 
     return (
@@ -11,7 +14,7 @@ const Modal = ({ isOpen, onClose, children, title }) => {
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Close Button (Optional if you want a dedicated 'X') */}
-                {/* <button 
+                {/* <button
           onClick={onClose}
           className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 transition-colors"
         >

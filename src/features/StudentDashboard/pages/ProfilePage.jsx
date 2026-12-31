@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import Sidebar from '@/components/layouts/SideBar';
 import Navbar from '@/components/layouts/NavBar';
-import { useNavigate } from 'react-router-dom';
+
 import Profile from '@/components/layouts/profile/profile';
 import { getUserById } from '@/api/auth';
 import { Loader, ServerCrash } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 const ProfilePage = () => {
-    const navigate = useNavigate();
+
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [userInfo, setUserInfo] = useState(null);
     const [userPayload, setUserPayload] = useState(null);
@@ -47,7 +47,7 @@ const ProfilePage = () => {
             }
         }
         getUserdata();
-    }, []);
+    }, [user?.role]);
 
     // useEffect(() => {
     //     console.log("userInfo", userInfo);
@@ -94,7 +94,7 @@ const ProfilePage = () => {
                                         <p className="text-slate-600 mb-8 leading-relaxed">
                                             We're having trouble connecting to the server to load your profile. Please check your connection or try again later.
                                         </p>
-                                        <button 
+                                        <button
                                             onClick={() => window.location.reload()}
                                             className="w-full bg-[#3758EE] hover:bg-blue-600 text-white font-semibold py-3.5 rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-blue-500/25"
                                         >

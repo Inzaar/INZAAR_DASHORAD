@@ -1,3 +1,7 @@
+import { isCertificateEligible } from '@/lib/certificateEligibility';
+import { completionQueue, nextAfterCompletion, nativePlayer } from '@/lib/coursePlayback';
+import { commentDate } from '@/lib/commentDate';
+import { generateCertificate } from '@/lib/certificate';
 import React, { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
 import api from "@/api/axiosInstance";
@@ -8,14 +12,15 @@ import Sidebar from "@/components/layouts/SideBar";
 import { useNavigate, useLocation } from "react-router-dom";
 import GradiantButton from "@/components/ui/buttons/GradiantButton";
 import YouTube from "react-youtube";
-import { getCourseById, getAdminCourseById, getEnrolledCoursesByUserId, updateLectureProgress, saveCertificate, uploadVideo, uploadAudio } from "@/api/course";
+import { getCourseById, getAdminCourseById, getEnrolledCoursesByUserId, updateLectureProgress, uploadVideo, uploadAudio } from "@/api/course";
 import { createNotification } from "@/api/notification";
-import { getLectureById, updateLecture } from "@/api/lecture";
+import { updateLecture } from "@/api/lecture";
 import { useAuth } from "@/context/AuthContext";
 import { Loader, GraduationCap, Trash2, Edit2, Check, CheckCircle, X, Loader2, ChevronDown, ChevronLeft, ChevronRight, Lock, Upload, FileText, Volume2, VolumeX, Download, Plus, Smile, MoreHorizontal, MoreVertical, Square, CheckSquare, Award, Play, Pause, FileQuestion, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FaWhatsapp } from "react-icons/fa";
 import CertificateCard from "../components/CertificateCard";
+import DriveVideoPlayer from "../components/DriveVideoPlayer";
 import AdminLectureList from "../components/AdminLectureList";
 import LectureListTable from "../components/LectureListTable";
 import LectureQuizAssessment from "../components/LectureQuizAssessment";
@@ -134,6 +139,13 @@ const CourseView = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
     const { t } = useTranslation();
+    const isAdminView = location.pathname.startsWith('/admin');
+    const searchParams = new URLSearchParams(location.search || window.location.search);
+    const courseId = searchParams.get("id");
+    const enrollmentId = searchParams.get("enrollmentId");
+    const targetLectureId = searchParams.get("lectureId");
+    const targetCommentId = searchParams.get("commentId");
+    const userId = searchParams.get("userId");
 
     // Consolidate All State at the Top
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -147,12 +159,12 @@ const CourseView = () => {
     const [shouldAutoplay, setShouldAutoplay] = useState(false);
     const [progress, setProgress] = useState(0);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [isHovering, setIsHovering] = useState(false);
+
     const [duration, setDuration] = useState(0);
     const [currentTime, setCurrentTime] = useState(0);
-    const [volume, setVolume] = useState(100);
+    const [, setVolume] = useState(100);
     const [isMuted, setIsMuted] = useState(false);
-    const [isFullscreen, setIsFullscreen] = useState(false);
+
     const [showAudioMenu, setShowAudioMenu] = useState(false);
     const [showPdfMenu, setShowPdfMenu] = useState(false);
     const [activeAudioUrl, setActiveAudioUrl] = useState(null);
@@ -169,20 +181,23 @@ const CourseView = () => {
     const [isVideoBuffering, setIsVideoBuffering] = useState(false);
     const [thumbnailSrc, setThumbnailSrc] = useState('');
 
+    const activeLectureIdentity = currentLecture?.id || currentLecture?._id;
+    const activeLectureThumbnail = currentLecture?.thumbnail;
+    const activeLectureVideoId = currentLecture?.videoId;
     useEffect(() => {
         setHasPlaybackStarted(false);
         setIsVideoBuffering(shouldAutoplay);
-        if (currentLecture) {
-            const src = currentLecture.thumbnail || (currentLecture.videoId ? `https://img.youtube.com/vi/${currentLecture.videoId}/maxresdefault.jpg` : (courseData?.thumbnail || fallbackImg));
+        if (activeLectureIdentity) {
+            const src = activeLectureThumbnail || (activeLectureVideoId ? `https://img.youtube.com/vi/${activeLectureVideoId}/maxresdefault.jpg` : (courseData?.thumbnail || fallbackImg));
             setThumbnailSrc(src);
         }
-    }, [currentLecture?.id, currentLecture?._id, currentLecture?.videoId, currentLecture?.thumbnail, courseData?.thumbnail]);
+    }, [activeLectureIdentity, activeLectureVideoId, activeLectureThumbnail, courseData?.thumbnail, shouldAutoplay]);
 
     useEffect(() => {
         if (shouldAutoplay && !hasPlaybackStarted) {
             setIsVideoBuffering(true);
         }
-    }, [shouldAutoplay]);
+    }, [hasPlaybackStarted, shouldAutoplay]);
 
     useEffect(() => {
         if (activePdfUrl) {
@@ -279,7 +294,7 @@ const CourseView = () => {
     const [justAddedNoteId, setJustAddedNoteId] = useState(null);
 
     const [lectureComments, setLectureComments] = useState([]);
-    const commentFocusKey = useRef("");
+    const [legacyCommentsOmitted, setLegacyCommentsOmitted] = useState(false);
     const [newCommentText, setNewCommentText] = useState("");
     const [editingCommentId, setEditingCommentId] = useState(null);
     const [editingCommentText, setEditingCommentText] = useState("");
@@ -325,7 +340,7 @@ const CourseView = () => {
                 setEditingCommentId(null);
                 setEditingCommentText("");
             }
-        } catch (error) {
+        } catch {
             toast.error("Failed to update comment");
         }
     };
@@ -372,21 +387,23 @@ const CourseView = () => {
                 setLectureComments(prev => prev.map(c => c._id === commentId ? res.data.data : c));
             }
             setActiveReactionPopup(null);
-        } catch (error) {
+        } catch {
             toast.error("Failed to add reaction");
         }
     };
 
     useEffect(() => {
-        let cancelled=false;
-        setLectureComments([]);
+        let cancelled = false;
         const fetchLectureComments = async () => {
             const lectureId = currentLecture?.id || currentLecture?._id;
             if (!lectureId) return;
             try {
-                const res = await getComments(lectureId,undefined,enrollmentId || courseData?.enrollmentId);
-                if(cancelled)return;
+                setLectureComments([]);
+                setLegacyCommentsOmitted(false);
+                const res = await getComments(lectureId, isAdminView ? userId : undefined, enrollmentId);
+                if (cancelled) return;
                 const comments = res.data.data;
+                setLegacyCommentsOmitted(!!res.data.legacyCommentsOmitted);
                 setLectureComments(comments);
 
                 // Track last viewed time for unread messages style
@@ -404,8 +421,18 @@ const CourseView = () => {
             }
         };
         fetchLectureComments();
-        return ()=>{cancelled=true;};
-    }, [currentLecture?.id || currentLecture?._id, new URLSearchParams(location.search).get("enrollmentId")]);
+        return () => { cancelled = true; };
+    }, [enrollmentId, userId, isAdminView, currentLecture?.id, currentLecture?._id]);
+
+    useEffect(() => {
+        const target = new URLSearchParams(location.search).get('commentId');
+        if (!target || !lectureComments.some(comment => comment._id === target)) return;
+        const frame = requestAnimationFrame(() => {
+            const node = document.getElementById('comment-' + target);
+            if (node) { node.scrollIntoView({block:'center'}); node.focus({preventScroll:true}); }
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [lectureComments, location.search]);
 
     useEffect(() => {
         const requested=new URLSearchParams(window.location.search).get("commentId");
@@ -440,7 +467,7 @@ const CourseView = () => {
         initialLoadRef.current = true;
         setUnreadCount(0);
         isAtBottomRef.current = true;
-    }, [currentLecture?.id || currentLecture?._id]);
+    }, [activeLectureIdentity]);
 
     const handleAddComment = async (e) => {
         if ((e.type === 'click' || e.key === 'Enter') && newCommentText.trim()) {
@@ -450,7 +477,7 @@ const CourseView = () => {
                 return;
             }
             try {
-                const res = await createComment({ lectureId, enrollmentId: enrollmentId || courseData?.enrollmentId, content: newCommentText });
+                const res = await createComment({ lectureId, content: newCommentText, enrollmentId, studentId: isAdminView ? userId : undefined });
                 if (res?.data?.data) {
                     setLectureComments([...lectureComments, res.data.data]);
                     setNewCommentText("");
@@ -464,7 +491,6 @@ const CourseView = () => {
             }
         }
     };
-
 
     useEffect(() => {
         if (justAddedNoteId) {
@@ -485,7 +511,7 @@ const CourseView = () => {
     // Edit Lecture Logic
     const [isEditLectureModalOpen, setIsEditLectureModalOpen] = useState(false);
     const [isSavingLecture, setIsSavingLecture] = useState(false);
-    const [loadingLecture, setLoadingLecture] = useState(false);
+    const [loadingLecture] = useState(false);
     const [isLectureMediaUploading, setIsLectureMediaUploading] = useState(false);
     const [isAudioUploading, setIsAudioUploading] = useState(false);
     const [isPdfUploading, setIsPdfUploading] = useState(false);
@@ -518,12 +544,11 @@ const CourseView = () => {
     // Refs
     const certCardRef = useRef(null);
     const playerRef = useRef(null);
-    const containerRef = useRef(null);
+
     const lastReportedRef = useRef(0);
     const maxWatchedMapRef = useRef({});
     const prevPlaybackTimeRef = useRef(0);
     const completedIdsRef = useRef(new Set()); // For unlocking NEXT lecture
-    const fullyCompletedIdsRef = useRef(new Set()); // For unlocking CURRENT lecture's quizzes/assignments/certificate
     const adminMenuRef = useRef(null);
     const courseActionsMenuRef = useRef(null);
     const lectureMediaInputRef = useRef(null);
@@ -535,30 +560,33 @@ const CourseView = () => {
     const activeLectureIdRef = useRef(null);
     const audioRef = useRef(null);
     const resourceAudioRef = useRef(null);
+    const completionRef = useRef(completionQueue());
+    const progressRequestRef = useRef(null);
+    const selectionVersionRef = useRef(0);
+    const selectedIdRef = useRef(null);
+    const mediaPreferencesRef = useRef({ muted: false, volume: 1 });
+    const playbackScope = [courseId, enrollmentId, userId, isAdminView].join(':');
 
-    const isAdminView = location.pathname.startsWith('/admin');
-    const searchParams = new URLSearchParams(location.search || window.location.search);
-    const courseId = searchParams.get("id");
-    const enrollmentId = searchParams.get("enrollmentId");
-    const targetLectureId = searchParams.get("lectureId");
-    const targetCommentId = searchParams.get("commentId");
-    useEffect(()=>{
-        const key=[location.key,courseId,enrollmentId,targetLectureId,targetCommentId].join(":");
-        if(!targetCommentId || commentFocusKey.current===key ||
-           !lectureComments.some(c=>c._id===targetCommentId) ||
-           (targetLectureId && String(currentLecture?.id||currentLecture?._id)!==targetLectureId))return;
-        const frame=requestAnimationFrame(()=>{
-            const element=document.getElementById("comment-"+targetCommentId);
-            if(element){
-                element.scrollIntoView({block:"center"});
-                element.focus({preventScroll:true});
-                commentFocusKey.current=key;
-            }
+    const selectLecture = React.useCallback((lecture, autoplay = false) => {
+        selectionVersionRef.current++;
+        selectedIdRef.current = lecture?.id || lecture?._id || null;
+        setShouldAutoplay(autoplay);
+        if (!lecture) { setCurrentLecture(null); return; }
+        const id = lecture.id || lecture._id;
+        if (autoplay) initialStartTimeRef.current[id] = 0;
+        setCurrentLecture({ ...lecture, id,
+            videoId: lecture.videoId || extractYouTubeId(lecture.videoUrl),
+            audioUrl: Array.isArray(lecture.audioUrl) ? lecture.audioUrl : lecture.audioUrl ? [lecture.audioUrl] : [],
+            pdfUrl: Array.isArray(lecture.pdfUrl) ? lecture.pdfUrl : lecture.pdfUrl ? [lecture.pdfUrl] : [],
+            ...(autoplay ? { lastWatchedTime: 0 } : {}),
         });
-        return ()=>cancelAnimationFrame(frame);
-    },[location.key,courseId,enrollmentId,targetLectureId,targetCommentId,lectureComments,currentLecture?.id,currentLecture?._id]);
-    const userId = searchParams.get("userId");
-    const isQuizView = currentLecture?.type === 'Quiz';
+    }, []);
+    useEffect(() => {
+        const selection = selectionVersionRef;
+        return () => { selection.current++; };
+    }, []);
+
+    currentLecture?.type === 'Quiz';
     const isNonVideoView = currentLecture?.type === 'Quiz' || currentLecture?.type === 'Assignment';
     const canEdit = (user?.role === 'admin' || (user?.role === 'moderator' && user?.assignedFeatures?.some(f => ['Courses Management', 'Course Management', 'Courses'].includes(f)))) && isAdminView;
     const hideSidebarAndCards = (isEditingAssignment || isEditingQuiz) && isAdminView;
@@ -612,8 +640,7 @@ const CourseView = () => {
                             if (lecture.type === 'Assignment') {
                                 handleOpenAssignment(lecture);
                             } else {
-                                setShouldAutoplay(false);
-                                setCurrentLecture(lecture);
+                                selectLecture(lecture);
                             }
                         } else if (!isAdminView) {
                             toast.error("This lecture is locked. Please complete previous lectures, quizzes, and assignments to unlock it.");
@@ -836,12 +863,22 @@ const CourseView = () => {
 
     useEffect(() => {
         if (!courseId) return;
+        let cancelled = false;
         const fetchCourse = async () => {
             setLoading(true);
+            selectLecture(null);
+            completionRef.current.clear();
+            initialStartTimeRef.current = {};
+            setCourseData(null);
+            activeLectureIdRef.current = null;
+            playerRef.current = null;
+            maxWatchedMapRef.current = {};
+            completedIdsRef.current = new Set();
             try {
                 const res = (isAdminView && !userId)
                     ? await getAdminCourseById(courseId)
                     : await getCourseById(courseId, userId, enrollmentId);
+                if (cancelled) return;
                 const data = res.data.data;
                 setCourseData(data);
 
@@ -903,7 +940,7 @@ const CourseView = () => {
                     : (targetLec || savedLec || ongoingLec || videoLecs[0] || normalizedLecs[0] || null);
 
                 if (rawStart) {
-                    setCurrentLecture({
+                    selectLecture({
                         ...rawStart,
                         id: rawStart.id || rawStart._id,
                         watchedPercentage: rawStart.watchedPercentage || (typeof rawStart.progress === 'string' ? parseInt(rawStart.progress) : (rawStart.progress || 0)),
@@ -922,7 +959,8 @@ const CourseView = () => {
             }
         };
         fetchCourse(courseId);
-    }, [courseId, enrollmentId, location.search, location.key]);
+        return () => { cancelled = true; };
+    }, [courseId, enrollmentId, location.search, location.key, isAdminView, userId, targetLectureId, user?.firstname, user?.lastname, user?.name, user?.studentId, navigate, selectLecture]);
 
     // Persist current active lecture to URL query and localStorage so it survives page refresh
     useEffect(() => {
@@ -948,10 +986,12 @@ const CourseView = () => {
         }
     }, [currentLecture?.id, currentLecture?._id, courseId, enrollmentId]);
 
+    const notesCourseId = courseData?.courseId || courseData?._id;
+    const preloadedNotes = courseData?.lectureNotes || courseData?.notes;
+    const notesLectureIds = (courseData?.lecturePlaylist || courseData?.lectures || []).map(item => item.id || item._id).join(',');
     useEffect(() => {
         const fetchAllNotes = async () => {
-            if (!courseData) return;
-            const preloadedNotes = courseData.lectureNotes || courseData.notes;
+            if (!notesCourseId) return;
             if (Array.isArray(preloadedNotes)) {
                 setNotes(preloadedNotes.map(n => ({
                     id: n._id || n.id,
@@ -962,16 +1002,16 @@ const CourseView = () => {
                 })));
                 return;
             }
-            const lecs = courseData.lecturePlaylist || courseData.lectures || [];
+            const lecs = notesLectureIds.split(',').filter(Boolean);
             if (lecs.length === 0) return;
 
             try {
                 // Fetch notes for all lectures to populate the table's "Comments" column
-                const notesPromises = lecs.map(l => getLectureNotes(l.id || l._id));
+                const notesPromises = lecs.map(id => getLectureNotes(id));
                 const results = await Promise.all(notesPromises);
                 const allNotes = results.flatMap((res, idx) => res.data.data.map(n => ({
                     id: n._id,
-                    lectureId: lecs[idx].id || lecs[idx]._id,
+                    lectureId: lecs[idx],
                     timestamp: formatTime(n.videoTime),
                     text: n.content,
                     videoTime: n.videoTime
@@ -982,11 +1022,10 @@ const CourseView = () => {
             }
         };
         fetchAllNotes();
-    }, [courseData?.courseId || courseData?._id, user?.role]);
+    }, [notesLectureIds, notesCourseId, preloadedNotes]);
 
     // Build lectures list from API data
-    const rawLecturesList = courseData?.lecturePlaylist || courseData?.lectures || [];
-    const lectures = rawLecturesList.map(l => {
+    const lectures = React.useMemo(() => (courseData?.lecturePlaylist || courseData?.lectures || []).map(l => {
         const displayLecId = l.lectureId || (typeof l.lectureNo === 'string' && l.lectureNo.startsWith('#') ? l.lectureNo : `#${String(l.lectureNo).padStart(2, '0')}`);
         return {
             id: l._id || l.id,
@@ -1009,7 +1048,7 @@ const CourseView = () => {
             quizzes: l.quizzes || [],
             assignments: l.assignments || [],
         };
-    }) || [];
+    }), [courseData?.lecturePlaylist, courseData?.lectures, user?.role]);
 
     const groupedLectures = React.useMemo(() => {
         const groups = [];
@@ -1085,9 +1124,7 @@ const CourseView = () => {
                 g.type === 'section' &&
                 g.lectures?.some(l => l.id === currentLecture.id || l._id === currentLecture.id || l.id === currentLecture._id || l._id === currentLecture._id)
             );
-            if (activeGroup && !expandedSections[activeGroup.id]) {
-                setExpandedSections(prev => ({ ...prev, [activeGroup.id]: true }));
-            }
+            if (activeGroup) setExpandedSections(prev => prev[activeGroup.id] ? prev : ({ ...prev, [activeGroup.id]: true }));
         }
     }, [currentLecture, groupedLectures]);
 
@@ -1099,18 +1136,14 @@ const CourseView = () => {
                 el.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
             }
         }
-    }, [currentLecture?.id, currentLecture?._id]);
+    }, [currentLecture?.id, currentLecture?._id, currentLecture]);
 
     const toggleSection = (id) => {
         setExpandedSections(prev => ({ ...prev, [id]: !prev[id] }));
     };
 
-    const unlockPercent = (typeof courseData?.unlockCriteria === 'number') ? courseData.unlockCriteria : 70;
-
-    const allVideoLecturesWatched = lectures.length > 0 && lectures.every(l => l.isCompleted);
-
-    const isCourseCompleted = Boolean(courseData?.isCompleted);
-    const allLecturesCompleted = Boolean(isCourseCompleted);
+    const isCourseCompleted = courseData?.isCompleted === true;
+    const allLecturesCompleted = isCertificateEligible(courseData);
     const certificateUrl = certData?.certUrl || courseData?.certificateUrl;
 
     const hasModerator = Boolean(
@@ -1158,16 +1191,19 @@ const CourseView = () => {
 
     // Player Handlers
     const onPlayerReady = (event) => {
+        if (selectedIdRef.current !== (currentLecture?.id || currentLecture?._id)) return;
         playerRef.current = event.target;
         setDuration(event.target.getDuration());
         setVolume(event.target.getVolume());
         if (shouldAutoplay) {
+            event.target.setVolume?.(mediaPreferencesRef.current.volume * 100);
+            if (mediaPreferencesRef.current.muted) event.target.mute?.();
+            else event.target.unMute?.();
             pauseResourceAudio();
             if (currentLecture?.lastWatchedTime > 0) {
                 event.target.seekTo(currentLecture.lastWatchedTime, true);
             }
             event.target.playVideo();
-            setShouldAutoplay(false);
         }
     };
 
@@ -1188,7 +1224,7 @@ const CourseView = () => {
         }
     };
 
-    const handleOpenSpecificAssignment = (lecture, assignment) => {
+    const handleOpenSpecificAssignment = React.useCallback((lecture, assignment) => {
         if (isAdminView) {
             const courseIdToUse = courseId || courseData?._id || courseData?.id;
             const assignmentIdToUse = assignment.id || assignment._id;
@@ -1258,7 +1294,7 @@ const CourseView = () => {
                 enrollmentId
             }
         });
-    };
+    }, [isAdminView, courseData, courseId, enrollmentId, navigate]);
 
     const openedFocus = React.useRef("");
     useEffect(()=>{
@@ -1277,7 +1313,7 @@ const CourseView = () => {
         }else if(focus!=="comments" || !params.has("commentId")){
             requestAnimationFrame(()=>document.getElementById("notice-"+focus)?.scrollIntoView({block:"center"}));
         }
-    },[location.key,location.search,courseData,currentLecture,loading,targetLectureId]);
+    },[location.key,location.search,courseData,currentLecture,loading,targetLectureId,handleOpenSpecificAssignment]);
     const handleOpenAssignment = (lecture) => {
         if (isAdminView) {
             if (userId) {
@@ -1288,7 +1324,7 @@ const CourseView = () => {
                 }
                 // If completed, let it fall through to show the submitted assignment
             } else {
-                setCurrentLecture(lecture);
+                selectLecture(lecture);
                 setIsEditingAssignment(true);
                 return;
             }
@@ -1366,7 +1402,7 @@ const CourseView = () => {
                     const cleanSearch = cleanParams.toString() ? '?' + cleanParams.toString() : '';
                     const currentPath = window.location.pathname.replace(/^\/app/, '') || '/course-view';
                     const returnPath = encodeURIComponent(currentPath + cleanSearch);
-                    const targetQuizId = [quizObj.quizId, quizObj._id, quizObj.id].find(id => /^[a-f0-9]{24}$/i.test(id)) || encodeURIComponent(quizObj.quizId || quizObj.id);
+                    const targetQuizId = quizObj._id || quizObj.id || quizObj.quizId;
                     navigate(`/quiz-take/${targetQuizId}?courseId=${courseId}&returnPath=${returnPath}&admin=true&viewStudent=true`, {
                         state: {
                             result: {
@@ -1403,7 +1439,7 @@ const CourseView = () => {
         const returnPath = encodeURIComponent(`${currentPath}?${searchParamsObj.toString()}`);
         searchParamsObj.set('returnPath', returnPath);
 
-        const targetQuizId = [quizObj.quizId, quizObj._id, quizObj.id].find(id => /^[a-f0-9]{24}$/i.test(id)) || encodeURIComponent(quizObj.quizId || quizObj.id);
+        const targetQuizId = quizObj._id || quizObj.id || quizObj.quizId;
         navigate(`/quiz-take/${targetQuizId}?${searchParamsObj.toString()}`);
     };
 
@@ -1444,108 +1480,98 @@ const CourseView = () => {
             return;
         }
 
-        setShouldAutoplay(false);
-        setCurrentLecture(item);
+        selectLecture(item);
     };
 
     const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
-    const togglePlay = () => {
-        if (playerRef.current) {
-            if (isPlaying) playerRef.current.pauseVideo();
-            else playerRef.current.playVideo();
+    const refreshCourseProgress = React.useCallback(async () => {
+        const version = selectionVersionRef.current;
+        const expected = new URLSearchParams(window.location.search);
+        if (expected.get('id') !== courseId || expected.get('enrollmentId') !== enrollmentId || expected.get('userId') !== userId) return;
+        const result = await getCourseById(courseId, isAdminView ? userId : null, enrollmentId);
+        const current = new URLSearchParams(window.location.search);
+        if (version !== selectionVersionRef.current || ['id','userId','enrollmentId'].some(key => current.get(key) !== expected.get(key))) return;
+        const fresh = result.data.data;
+        setCourseData(fresh);
+        setCurrentLecture(previous => {
+            const updated = fresh.lecturePlaylist?.find(item => String(item._id || item.id) === String(previous?._id || previous?.id));
+            return updated ? { ...previous, ...updated, id: updated.id || updated._id } : previous;
+        });
+    }, [courseId, enrollmentId, isAdminView, userId]);
+
+    const rememberNativePreferences = (element) => {
+        mediaPreferencesRef.current = { muted: element.muted, volume: element.volume };
+        setIsMuted(element.muted);
+    };
+    const beginPlayback = (lectureId) => {
+        completionRef.current.begin(playbackScope + ':' + lectureId);
+        setHasPlaybackStarted(true);
+        setIsVideoBuffering(false);
+    };
+    const playNative = (element) => {
+        element.play()?.catch(error => {
+            setIsVideoBuffering(false);
+            if (error.name === 'NotAllowedError') toast.error('Your browser paused autoplay. Press Play to continue.');
+            else if (error.name !== 'AbortError') console.warn('Media playback failed', error);
+        });
+    };
+    const prepareNativeMedia = (element, lectureId) => {
+        if (selectedIdRef.current !== lectureId) return;
+        playerRef.current = nativePlayer(element);
+        element.muted = mediaPreferencesRef.current.muted;
+        element.volume = mediaPreferencesRef.current.volume;
+        const resume = currentLecture?.lastWatchedTime || 0;
+        if (resume > 0 && resume < element.duration) element.currentTime = resume;
+        if (Number.isFinite(element.duration)) setDuration(element.duration);
+        if (shouldAutoplay) playNative(element);
+    };
+    const handleMarkComplete = (event, endedLectureId = activeLectureIdentity) => {
+        const lectureId = endedLectureId;
+        if (!lectureId || selectedIdRef.current !== lectureId || isAdminView) return Promise.resolve();
+        const key = playbackScope + ':' + lectureId;
+        const version = selectionVersionRef.current;
+        const pathname = window.location.pathname;
+        const scope = new URLSearchParams(window.location.search);
+        const stillCurrent = () => version === selectionVersionRef.current && selectedIdRef.current === lectureId
+            && window.location.pathname === pathname && ['id','enrollmentId','userId'].every(name => new URLSearchParams(window.location.search).get(name) === scope.get(name));
+        const element = event?.currentTarget;
+        const completedPlayer = event?.player || playerRef.current;
+        if (element instanceof HTMLMediaElement) rememberNativePreferences(element);
+        else if (typeof completedPlayer?.isMuted === 'function') {
+            mediaPreferencesRef.current = {muted: completedPlayer.isMuted(), volume: (completedPlayer.getVolume?.() ?? 100) / 100};
+            setIsMuted(mediaPreferencesRef.current.muted);
         }
-    };
-
-    const handleSeek = (e) => {
-        const time = parseFloat(e.target.value);
-        setCurrentTime(time);
-        playerRef.current.seekTo(time);
-    };
-
-    const toggleMute = () => {
-        if (playerRef.current) {
-            if (isMuted) {
-                playerRef.current.unMute();
-                setIsMuted(false);
-            } else {
-                playerRef.current.mute();
-                setIsMuted(true);
-            }
-        }
-    };
-
-    const handleVolumeChange = (e) => {
-        const newVolume = parseInt(e.target.value);
-        setVolume(newVolume);
-        playerRef.current.setVolume(newVolume);
-        setIsMuted(newVolume === 0);
-    };
-
-    const toggleFullscreen = () => {
-        if (!document.fullscreenElement) {
-            containerRef.current.requestFullscreen();
-            setIsFullscreen(true);
-        } else {
-            document.exitFullscreen();
-            setIsFullscreen(false);
-        }
-    };
-
-    const handleMarkComplete = async () => {
-        const lectureId = currentLecture?.id || currentLecture?._id;
-        const cid = courseId || courseData?.courseId || courseData?._id || courseData?.id;
-        if (lectureId && cid && !isAdminView) {
-            try {
-                toast.loading("Marking as complete...", { id: "markComplete" });
-                await updateLectureProgress(cid, {
-                    lectureId,
-                    watchedPercentage: 100,
-                    lastWatchedTime: Math.max(Math.floor(duration || 100), 100),
-                    timeSpentDelta: 60,
-                    enrollmentId
-                });
-                toast.success("Completed! Unlocking...", { id: "markComplete" });
-
-                // Unlock local state instantly
-                setProgress(100);
-                if (maxWatchedMapRef && maxWatchedMapRef.current) {
-                    maxWatchedMapRef.current[lectureId] = 100;
-                }
-
-                setCourseData(prev => {
-                    if (!prev) return prev;
-                    const playlist = prev.lecturePlaylist || prev.lectures || [];
-                    const idx = playlist.findIndex(l => (l.id === lectureId || l._id === lectureId));
-                    const currentL = playlist[idx];
-                    const unQuizzes = (currentL?.quizzes || []).map(q => ({ ...q, isLocked: false }));
-                    const unAssignments = (currentL?.assignments || []).map(a => ({ ...a, isLocked: false }));
-                    const allQuizzesDone = unQuizzes.length === 0 || unQuizzes.every(q => q.isCompleted);
-                    const allAssignmentsDone = unAssignments.length === 0 || unAssignments.every(a => a.isCompleted);
-                    const canUnlockNext = allQuizzesDone && allAssignmentsDone;
-
-                    const unlockedPlaylist = playlist.map((l, i) => {
-                        if ((l.id || l._id) === lectureId) {
-                            return { ...l, watchedPercentage: 100, progress: 100, isCompleted: canUnlockNext, quizzes: unQuizzes, assignments: unAssignments };
-                        }
-                        if (i === idx + 1 && l.isLocked && canUnlockNext) {
-                            return { ...l, isLocked: false, status: "Unlocked", action: "Watch Now" };
-                        }
-                        return l;
-                    });
-                    return { ...prev, lecturePlaylist: unlockedPlaylist, lectures: unlockedPlaylist };
-                });
-            } catch (error) {
-                console.error("Failed to mark complete", error);
-                toast.error("Error marking complete", { id: "markComplete" });
-            }
-        } else {
-            toast.success("Mock completion (Admin View)");
+        const endedAt = element instanceof HTMLMediaElement ? element.duration : completedPlayer?.getDuration?.() || duration;
+        const lastTime = Number.isFinite(endedAt) ? Math.max(0, Math.floor(endedAt)) : Math.floor(currentTime || 0);
+        return completionRef.current.run(key, async () => {
+            // Finish a pending progress save before writing completion and reading fresh unlocks.
+            if (progressRequestRef.current?.key === key) await progressRequestRef.current.promise.catch(() => {});
+            if (!stillCurrent()) return;
+            await updateLectureProgress(courseId, { lectureId, watchedPercentage: 100, lastWatchedTime: lastTime, timeSpentDelta: 0, enrollmentId });
+            const result = await getCourseById(courseId, null, enrollmentId);
+            if (!stillCurrent()) return;
+            const fresh = result.data.data;
+            setCourseData(fresh);
             setProgress(100);
-            if (maxWatchedMapRef && maxWatchedMapRef.current) {
-                maxWatchedMapRef.current[lectureId] = 100;
+            maxWatchedMapRef.current[lectureId] = 100;
+            const { next, reason } = nextAfterCompletion(fresh, lectureId);
+            if (next) {
+                resourceAudioRef.current?.pause();
+                const media = !['Quiz','Assignment'].includes(next.type) && !!(next.videoUrl || next.videoId || next.audioUrl?.length);
+                selectLecture(next, media);
+            } else {
+                const updated = fresh.lecturePlaylist?.find(item => String(item.id || item._id) === String(lectureId));
+                if (updated) setCurrentLecture(previous => ({ ...previous, ...updated, id: lectureId }));
+                setShouldAutoplay(false);
+                setIsPlaying(false);
+                setIsVideoBuffering(false);
+                if (reason === 'assessment') toast('Complete this lecture’s quiz or assignment to continue.');
             }
-        }
+        }).catch(error => {
+            if (stillCurrent()) toast.error('Could not save completion or load the next lecture. Please retry.');
+            console.warn('Lecture completion failed', error);
+        });
     };
 
     useEffect(() => {
@@ -1625,7 +1651,8 @@ const CourseView = () => {
                         if (isAdminView && userId) {
                             // Do not record progress when moderator plays video for a student
                         } else {
-                            if (isUpdatingProgressRef.current) return;
+                            const completionKey = playbackScope + ':' + lectureId;
+                            if (isUpdatingProgressRef.current || completionRef.current.has(completionKey)) return;
                             isUpdatingProgressRef.current = true;
                             lastReportedRef.current = now;
                             let calculatedPercent = Math.min(Math.round(percent), 100);
@@ -1645,13 +1672,16 @@ const CourseView = () => {
                                 prevPlaybackTimeRef.current = cur;
                             }
 
-                            updateLectureProgress(effectiveCourseId, {
+                            const requestedScope = new URLSearchParams(window.location.search);
+                            const request = updateLectureProgress(effectiveCourseId, {
                                 lectureId,
                                 watchedPercentage: finalPercent,
                                 lastWatchedTime: Math.floor(cur),
                                 timeSpentDelta,
                                 enrollmentId
                             }).then(async (data) => {
+                                const nowScope = new URLSearchParams(window.location.search);
+                                if (['id','enrollmentId','userId'].some(key => nowScope.get(key) !== requestedScope.get(key))) return;
                                 maxWatchedMapRef.current[lectureId] = Math.max(maxWatchedMapRef.current[lectureId] || 0, finalPercent);
 
                                 const unlockPercent = (typeof courseData?.unlockCriteria === 'number') ? courseData.unlockCriteria : 70;
@@ -1671,147 +1701,37 @@ const CourseView = () => {
                                     return prev;
                                 });
 
-                                // Unlock CURRENT lecture's quizzes/assignments AND unlock NEXT lecture when all requirements are met
-                                if (finalPercent >= unlockPercent && (!completedIdsRef.current.has(lectureId) || !fullyCompletedIdsRef.current.has(lectureId))) {
+                                setCourseData(previous => previous ? {
+                                    ...previous,
+                                    progress: data?.progress ?? previous.progress,
+                                    totalTimeSpent: data?.totalTimeSpent ?? previous.totalTimeSpent,
+                                    overallPerformance: {...previous.overallPerformance,percentage:data?.progress ?? previous.overallPerformance?.percentage},
+                                    lecturePlaylist: previous.lecturePlaylist.map(item => (item.id === lectureId || item._id === lectureId)
+                                        ? {...item,watchedPercentage:Math.max(item.watchedPercentage || 0,finalPercent),lastWatchedTime:Math.floor(cur)} : item)
+                                } : previous);
+                                if (finalPercent >= unlockPercent && !completedIdsRef.current.has(lectureId)) {
                                     completedIdsRef.current.add(lectureId);
-                                    setCourseData(prev => {
-                                        if (!prev) return prev;
-                                        const idx = prev.lecturePlaylist.findIndex(l => l.id === lectureId || l._id === lectureId);
-                                        const currentL = prev.lecturePlaylist[idx];
-                                        const unQuizzes = (currentL?.quizzes || []).map(q => ({ ...q, isLocked: false }));
-                                        const unAssignments = (currentL?.assignments || []).map(a => ({ ...a, isLocked: false }));
-                                        const allQuizzesDone = unQuizzes.length === 0 || unQuizzes.every(q => q.isCompleted);
-                                        const allAssignmentsDone = unAssignments.length === 0 || unAssignments.every(a => a.isCompleted);
-                                        const canUnlockNext = allQuizzesDone && allAssignmentsDone;
-
-                                        if (canUnlockNext) {
-                                            fullyCompletedIdsRef.current.add(lectureId);
-                                        }
-
-                                        const wasAlreadyCompleted = prev.lecturePlaylist[idx]?.isCompleted;
-                                        const newTotal = (prev.totalTimeSpent || 0) + timeSpentDelta;
-                                        const totalHours = Math.floor(newTotal / 3600);
-                                        const totalMins = Math.floor((newTotal % 3600) / 60);
-                                        const formattedTime = `${totalHours}h ${totalMins}m`;
-                                        return {
-                                            ...prev,
-                                            timeSpentLastWeek: data?.timeSpentLastWeek || formattedTime,
-                                            totalTimeSpent: data?.totalTimeSpent || newTotal,
-                                            isCompleted: data?.courseCompleted ?? prev.isCompleted,
-                                            progress: data?.progress !== undefined ? data.progress : prev.progress,
-                                            overallPerformance: {
-                                                ...prev.overallPerformance,
-                                                percentage: data?.progress !== undefined ? data.progress : prev.overallPerformance?.percentage
-                                            },
-                                            lectureCompleted: wasAlreadyCompleted ? prev.lectureCompleted : (prev.lectureCompleted || 0) + (canUnlockNext ? 1 : 0),
-                                            lecturePlaylist: prev.lecturePlaylist.map((l, i) => {
-                                                if (l._id === lectureId || l.id === lectureId) {
-                                                    return {
-                                                        ...l,
-                                                        isCompleted: canUnlockNext,
-                                                        watchedPercentage: Math.max(l.watchedPercentage || 0, finalPercent),
-                                                        lastWatchedTime: Math.floor(cur),
-                                                        quizzes: unQuizzes,
-                                                        assignments: unAssignments
-                                                    };
-                                                }
-                                                // Unlock next lecture immediately ONLY IF current lecture has no pending quizzes/assignments
-                                                if (i === idx + 1 && l.isLocked && canUnlockNext) {
-                                                    return { ...l, isLocked: false, status: "Unlocked", action: "Watch Now" };
-                                                }
-                                                return l;
-                                            }),
-                                        };
-                                    });
-                                } else if (!fullyCompletedIdsRef.current.has(lectureId)) {
-                                    // Update watchedPercentage only
-                                    setCourseData(prev => {
-                                        if (!prev || !prev.lecturePlaylist) return prev;
-                                        const newTotal = (prev.totalTimeSpent || 0) + timeSpentDelta;
-                                        const totalHours = Math.floor(newTotal / 3600);
-                                        const totalMins = Math.floor((newTotal % 3600) / 60);
-                                        const formattedTime = `${totalHours}h ${totalMins}m`;
-                                        return {
-                                            ...prev,
-                                            timeSpentLastWeek: data?.timeSpentLastWeek || formattedTime,
-                                            totalTimeSpent: data?.totalTimeSpent || newTotal,
-                                            isCompleted: data?.courseCompleted ?? prev.isCompleted,
-                                            progress: data?.progress !== undefined ? data.progress : prev.progress,
-                                            overallPerformance: {
-                                                ...prev.overallPerformance,
-                                                percentage: data?.progress !== undefined ? data.progress : prev.overallPerformance?.percentage
-                                            },
-                                            lecturePlaylist: prev.lecturePlaylist.map(l => {
-                                                if (l._id === lectureId || l.id === lectureId) {
-                                                    return {
-                                                        ...l,
-                                                        watchedPercentage: Math.max(l.watchedPercentage || 0, finalPercent),
-                                                        lastWatchedTime: Math.floor(cur)
-                                                    };
-                                                }
-                                                return l;
-                                            })
-                                        };
-                                    });
+                                    try { await refreshCourseProgress(); }
+                                    catch (error) { completedIdsRef.current.delete(lectureId); throw error; }
                                 }
 
-                                if (data?.certificateGenerated && !generatingCert) {
-                                    setGeneratingCert(true);
-                                    try {
-                                        const fmtDate = (d) =>
-                                            d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-') : 'N/A';
-
-                                        const newCertData = {
-                                            studentName: (user?.firstname && user?.lastname) ? `${user.firstname} ${user.lastname}`.trim() : (user?.name?.trim() || `${user?.firstname || ''} ${user?.lastname || ''}`.trim() || 'Student'),
-                                            courseName: data.certificate?.courseTitle || courseData?.title || 'Course',
-                                            completedAt: data.certificate?.completedAt,
-                                            templateUrl: data.certificate?.certificateTemplate || courseData?.certificateFile || courseData?.certificateTemplate || null,
-                                            studentId: user?.studentId || courseData?.studentId || 'N/A',
-                                            batchId: courseData?.batchIdString || 'N/A',
-                                            fromDate: courseData?.batchStartDate ? fmtDate(courseData.batchStartDate) : 'N/A',
-                                            toDate: courseData?.batchEndDate ? fmtDate(courseData.batchEndDate) : 'N/A'
-                                        };
-
-                                        console.log("Certificate Data Sent from API in CourseView:", newCertData);
-
-                                        if (newCertData.templateUrl) {
-                                            await new Promise((resolve) => {
-                                                const preImg = new Image();
-                                                preImg.crossOrigin = 'anonymous';
-                                                preImg.onload = resolve;
-                                                preImg.onerror = resolve;
-                                                preImg.src = newCertData.templateUrl;
-                                            });
-                                        }
-
-                                        setCertData(newCertData);
-                                        await new Promise(r => setTimeout(r, 400));
-                                        const { toBlob } = await import('html-to-image');
-                                        const blob = await toBlob(certCardRef.current, { pixelRatio: 2, cacheBust: true });
-                                        if (blob) {
-                                            const { uploadImage } = await import('@/api/course');
-                                            const uploaded = await uploadImage(new File([blob], 'certificate.png', { type: 'image/png' }));
-                                            await saveCertificate(courseId, uploaded.url, enrollmentId);
-                                            setCertData(prev => ({ ...prev, certUrl: uploaded.url }));
-                                        }
-                                    } catch (e) {
-                                        console.warn('Certificate generation/upload failed:', e);
-                                    } finally {
-                                        setGeneratingCert(false);
-                                        setShowCongrats(true);
-                                    }
+                                // Certificates are personalized only when Generate is clicked.
+                                if (data?.certificateGenerated) {
+                                    setCourseData(prev => prev ? { ...prev, isCompleted: true } : prev);
                                 }
                             }).catch(err => console.warn('Progress update failed:', err))
                                 .finally(() => {
                                     isUpdatingProgressRef.current = false;
+                                    if (progressRequestRef.current?.promise === request) progressRequestRef.current = null;
                                 });
+                            progressRequestRef.current = {key: completionKey, promise: request};
                         }
                     }
                 }
             }
         }, 1000);
         return () => clearInterval(interval);
-    }, [currentLecture?.id || currentLecture?._id]);
+    }, [activeLectureIdentity, courseData?._id, courseData?.courseId, courseData?.id, courseData?.lecturePlaylist, courseData?.unlockCriteria, courseId, currentLecture?._id, currentLecture?.id, currentLecture?.lastWatchedTime, currentLecture?.progress, currentLecture?.type, currentLecture?.videoId, currentLecture?.videoUrl, currentLecture?.watchedPercentage, enrollmentId, isAdminView, refreshCourseProgress, shouldAutoplay, userId, playbackScope]);
 
     // Note Handlers
     const handleAddNote = async (e) => {
@@ -1954,42 +1874,24 @@ const CourseView = () => {
     };
 
     const handleGenerateCertificate = async () => {
+        if (!isCertificateEligible(courseData)) {
+            toast.error('Complete the course requirements set by the admin before generating your certificate.');
+            return;
+        }
         if (generatingCert) return;
         setGeneratingCert(true);
         try {
-            const studentName = (user?.firstname && user?.lastname) ? `${user.firstname} ${user.lastname}`.trim() : (user?.name?.trim() || `${user?.firstname || ''} ${user?.lastname || ''}`.trim() || 'Student');
-            const activeEnrollmentId = enrollmentId || courseData?.enrollmentId;
-            const newCertData = {
-                studentName,
-                courseName: courseData?.title || 'Course',
-                completedAt: courseData?.completedAt || new Date().toISOString(),
-                templateUrl: courseData?.certificateTemplate || null,
-                studentId: courseData?.studentId || user?.studentId || 'N/A',
-                batchId: courseData?.batchIdString || 'N/A',
-                fromDate: courseData?.batchStartDate ? fmtDate(courseData.batchStartDate) : 'N/A',
-                toDate: courseData?.batchEndDate ? fmtDate(courseData.batchEndDate) : 'N/A'
-            };
-
-            setCertData(newCertData);
-            // wait for CertificateCard to render
-            await new Promise(r => setTimeout(r, 400));
-
-            const { toBlob } = await import('html-to-image');
-            const blob = await toBlob(certCardRef.current, { pixelRatio: 2, cacheBust: true });
-            if (!blob) throw new Error("Failed to generate certificate image");
-
-            const { uploadImage } = await import('@/api/course');
-            const uploaded = await uploadImage(new File([blob], 'certificate.png', { type: 'image/png' }));
-
-            await saveCertificate(courseId, uploaded.url, activeEnrollmentId);
-
-            setCertData(prev => ({ ...prev, certUrl: uploaded.url }));
-            setCourseData(prev => prev ? { ...prev, certificateUrl: uploaded.url } : prev);
+            const result = await generateCertificate({
+                courseId, enrollmentId: enrollmentId || courseData?.enrollmentId,
+                studentUserId: isAdminView ? userId : undefined,
+                render: setCertData, getNode: () => certCardRef.current
+            });
+            setCertData(result);
+            setCourseData(prev => prev ? { ...prev, certificateUrl: result.certUrl } : prev);
             setShowCongrats(true);
-            toast.success("Certificate generated successfully!");
-        } catch (e) {
-            console.error('Certificate generation failed:', e);
-            toast.error("Failed to generate certificate. Please try again.");
+            toast.success('Certificate generated successfully!');
+        } catch (error) {
+            toast.error(error.response?.data?.message || error.message || 'Failed to generate certificate. Please retry.');
         } finally {
             setGeneratingCert(false);
         }
@@ -2062,20 +1964,10 @@ const CourseView = () => {
 
     return (
         <div className="h-screen w-screen flex items-center justify-center">
-            {/* Off-screen certificate card — captured by html2canvas */}
+            {/* Off-screen runtime certificate canvas */}
             {certData && (
                 <div style={{ position: 'fixed', top: '-9999px', left: '-9999px', zIndex: -1, background: '#ffffff', color: '#000000' }}>
-                    <CertificateCard
-                        ref={certCardRef}
-                        studentName={certData.studentName}
-                        courseName={certData.courseName}
-                        completedAt={certData.completedAt}
-                        templateUrl={certData.templateUrl}
-                        studentId={certData.studentId}
-                        batchId={certData.batchId}
-                        fromDate={certData.fromDate}
-                        toDate={certData.toDate}
-                    />
+                    <CertificateCard ref={certCardRef} {...certData} />
                 </div>
             )}
 
@@ -2101,7 +1993,7 @@ const CourseView = () => {
                             </button>
                         ) : (
                             <button
-                                onClick={() => navigate('/certificates')}
+                                onClick={handleGenerateCertificate}
                                 className="inline-block w-full py-3 px-6 bg-gradient-to-r from-emerald-500 to-[#3758EE] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity mb-3 shadow-md shadow-emerald-500/20 cursor-pointer"
                             >
                                 🎓 Generate Certificate
@@ -2261,8 +2153,8 @@ const CourseView = () => {
                                                 </GradiantButton>
                                             ) : (
                                                 <GradiantButton
-                                                    disabled={!allLecturesCompleted}
-                                                    onClick={allLecturesCompleted ? () => navigate('/certificates') : undefined}
+                                                    disabled={!allLecturesCompleted || generatingCert}
+                                                    onClick={allLecturesCompleted ? handleGenerateCertificate : undefined}
                                                     title={!allLecturesCompleted ? "Course complete karne ke baad certificate generate kar sakte hain" : "Generate Certificate"}
                                                     className={`px-3 py-1.5 lg:px-4 lg:py-2 xl:px-6 xl:py-2.5 font-medium rounded-lg shadow-lg text-xs lg:text-sm xl:text-base flex items-center gap-1.5 xl:gap-2 transition-all whitespace-nowrap ${!allLecturesCompleted
                                                             ? "bg-gray-300 text-gray-500 cursor-not-allowed opacity-60"
@@ -2353,10 +2245,10 @@ const CourseView = () => {
                                                     ) : (
                                                         <button
                                                             type="button"
-                                                            disabled={!allLecturesCompleted}
+                                                            disabled={!allLecturesCompleted || generatingCert}
                                                             onClick={() => {
                                                                 if (allLecturesCompleted) {
-                                                                    navigate('/certificates');
+                                                                    handleGenerateCertificate();
                                                                     setIsCourseActionsMenuOpen(false);
                                                                 }
                                                             }}
@@ -2554,6 +2446,7 @@ const CourseView = () => {
                                                             videoId={currentLecture.videoId}
                                                             onReady={onPlayerReady}
                                                             onStateChange={(event) => {
+                                                                if (selectedIdRef.current !== (currentLecture.id || currentLecture._id)) return;
                                                                 // 1 = PLAYING, 2 = PAUSED, 3 = BUFFERING, 0 = ENDED
                                                                 if (event.data === 1) {
                                                                     setHasPlaybackStarted(true);
@@ -2570,9 +2463,11 @@ const CourseView = () => {
                                                                 } else if (event.data === 0) {
                                                                     setIsPlaying(false);
                                                                     setIsVideoBuffering(false);
+                                                                    handleMarkComplete({player: event.target}, currentLecture.id || currentLecture._id);
                                                                 }
                                                             }}
                                                             onPlay={() => {
+                                                                beginPlayback(currentLecture.id || currentLecture._id);
                                                                 setHasPlaybackStarted(true);
                                                                 setIsVideoBuffering(false);
                                                                 setIsPlaying(true);
@@ -2591,9 +2486,9 @@ const CourseView = () => {
                                                                 playerVars: {
                                                                     autoplay: shouldAutoplay ? 1 : 0,
                                                                     rel: 0,
-                                                                    start: initialStartTimeRef.current[currentLecture?.id || currentLecture?._id] !== undefined
-                                                                        ? initialStartTimeRef.current[currentLecture?.id || currentLecture?._id]
-                                                                        : (initialStartTimeRef.current[currentLecture?.id || currentLecture?._id] = currentLecture?.lastWatchedTime || 0),
+                                                                    start: initialStartTimeRef.current[activeLectureIdentity] !== undefined
+                                                                        ? initialStartTimeRef.current[activeLectureIdentity]
+                                                                        : (initialStartTimeRef.current[activeLectureIdentity] = currentLecture?.lastWatchedTime || 0),
                                                                 },
                                                             }}
                                                             className="w-full h-full"
@@ -2642,46 +2537,32 @@ const CourseView = () => {
                                                             </div>
                                                         )}
                                                     </>
-                                                ) : currentLecture?.type === 'Lecture' && currentLecture?.videoUrl && !currentLecture?.videoId ? (
+                                                ) : currentLecture?.type !== 'Audio' && currentLecture?.videoUrl && !currentLecture?.videoId ? (
                                                     (() => {
-                                                        const isDrive = Boolean(currentLecture.videoUrl && (currentLecture.videoUrl.includes('drive.google.com') || currentLecture.videoUrl.includes('drive.usercontent.google.com')));
-                                                        const matchD = currentLecture.videoUrl ? currentLecture.videoUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) : null;
-                                                        const matchId = currentLecture.videoUrl ? currentLecture.videoUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/) : null;
-                                                        const driveFileId = matchD ? matchD[1] : (matchId ? matchId[1] : null);
-
-                                                        if (isDrive && driveFileId) {
-                                                            return (
-                                                                <div className="w-full h-full bg-black flex items-center justify-center">
-                                                                    <iframe
-                                                                        src={`https://drive.google.com/file/d/${driveFileId}/preview`}
-                                                                        className="w-full h-full border-none"
-                                                                        title="Lecture Video"
-                                                                        allow="autoplay"
-                                                                    />
-                                                                </div>
-                                                            );
-                                                        }
-
-                                                        return (
-                                                            <div className="w-full h-full bg-black flex items-center justify-center relative">
-                                                                <video
-                                                                    key={currentLecture?.id || currentLecture?._id || currentLecture?.videoUrl}
-                                                                    src={currentLecture.videoUrl}
-                                                                    controls
-                                                                    autoPlay={shouldAutoplay}
-                                                                    className="w-full h-full object-contain"
-                                                                    poster={thumbnailSrc || currentLecture?.thumbnail || courseData?.thumbnail || fallbackImg}
-                                                                    onPlay={() => {
-                                                                        setIsPlaying(true);
-                                                                        pauseResourceAudio();
-                                                                    }}
-                                                                    onPause={() => setIsPlaying(false)}
-                                                                    onEnded={() => {
-                                                                        handleMarkComplete();
-                                                                    }}
-                                                                />
-                                                            </div>
-                                                        );
+                                                        const isDrive = currentLecture.videoUrl.includes('drive.google.com') || currentLecture.videoUrl.includes('drive.usercontent.google.com');
+                                                        const lectureId = currentLecture.id || currentLecture._id;
+                                                        const videoProps = {
+                                                            controls: true,
+                                                            autoPlay: shouldAutoplay,
+                                                            muted: isMuted,
+                                                            onVolumeChange: event => rememberNativePreferences(event.currentTarget),
+                                                            onLoadedMetadata: event => prepareNativeMedia(event.currentTarget, lectureId),
+                                                            className: 'w-full h-full object-contain',
+                                                            poster: thumbnailSrc || currentLecture?.thumbnail || courseData?.thumbnail || fallbackImg,
+                                                            onPlay: event => {
+                                                                if (selectedIdRef.current !== lectureId) return;
+                                                                playerRef.current = nativePlayer(event.currentTarget);
+                                                                beginPlayback(lectureId);
+                                                                setIsPlaying(true);
+                                                                pauseResourceAudio();
+                                                            },
+                                                            onPause: () => setIsPlaying(false),
+                                                            onEnded: event => handleMarkComplete(event, lectureId),
+                                                        };
+                                                        return <div className="w-full h-full bg-black flex items-center justify-center relative">
+                                                            {isDrive ? <DriveVideoPlayer key={lectureId} lectureId={lectureId} source={currentLecture.videoUrl} enrollmentId={enrollmentId} userId={isAdminView ? userId : undefined} onLoading={setIsVideoBuffering} {...videoProps} />
+                                                                : <video key={lectureId} src={currentLecture.videoUrl} {...videoProps} />}
+                                                        </div>;
                                                     })()
                                                 ) : (currentLecture?.audioUrl?.length > 0 || currentLecture?.videoUrl) && !currentLecture?.videoId ? (
                                                     <div className="w-full h-full flex flex-col items-center justify-center relative bg-[#0f172a] overflow-hidden group min-h-[300px] sm:min-h-0">
@@ -2821,6 +2702,8 @@ const CourseView = () => {
                                                                                 ref={audioRef}
                                                                                 key={currentLecture.id || currentLecture._id}
                                                                                 autoPlay={shouldAutoplay}
+                                                                                muted={isMuted}
+                                                                                onVolumeChange={event => rememberNativePreferences(event.currentTarget)}
                                                                                 className="hidden"
                                                                                 src={getAudioSrc(url)}
                                                                                 onError={() => {
@@ -2829,6 +2712,7 @@ const CourseView = () => {
                                                                                     }
                                                                                 }}
                                                                                 onPlay={(e) => {
+                                                                                    beginPlayback(currentLecture.id || currentLecture._id);
                                                                                     const audioEl = e.target;
                                                                                     playerRef.current = {
                                                                                         getCurrentTime: () => audioEl.currentTime || 0,
@@ -2846,27 +2730,7 @@ const CourseView = () => {
                                                                                     pauseResourceAudio();
                                                                                 }}
                                                                                 onPause={() => setIsPlaying(false)}
-                                                                                onLoadedMetadata={(e) => {
-                                                                                    const audioEl = e.target;
-                                                                                    playerRef.current = {
-                                                                                        getCurrentTime: () => audioEl.currentTime || 0,
-                                                                                        getDuration: () => audioEl.duration || 0,
-                                                                                        seekTo: (time) => { audioEl.currentTime = time; },
-                                                                                        mute: () => { audioEl.muted = true; setIsMuted(true); },
-                                                                                        unMute: () => { audioEl.muted = false; setIsMuted(false); },
-                                                                                        setVolume: (vol) => { audioEl.volume = vol / 100; },
-                                                                                        playVideo: () => { audioEl.play(); },
-                                                                                        pauseVideo: () => { audioEl.pause(); },
-                                                                                        isEnded: () => audioEl.ended || false,
-                                                                                        getVideoData: () => ({ video_id: 'audio-lecture' })
-                                                                                    };
-                                                                                    if (currentLecture?.lastWatchedTime > 0) {
-                                                                                        audioEl.currentTime = currentLecture.lastWatchedTime;
-                                                                                    }
-                                                                                    if (audioEl.duration) {
-                                                                                        setDuration(audioEl.duration);
-                                                                                    }
-                                                                                }}
+                                                                                onLoadedMetadata={event => prepareNativeMedia(event.currentTarget, currentLecture.id || currentLecture._id)}
                                                                                 onTimeUpdate={(e) => {
                                                                                     const audioEl = e.target;
                                                                                     if (!playerRef.current) {
@@ -2898,10 +2762,7 @@ const CourseView = () => {
                                                                                         }
                                                                                     }
                                                                                 }}
-                                                                                onEnded={() => {
-                                                                                    setIsPlaying(false);
-                                                                                    handleMarkComplete();
-                                                                                }}
+                                                                                onEnded={event => handleMarkComplete(event, currentLecture.id || currentLecture._id)}
                                                                             >
                                                                                 Your browser does not support the audio element.
                                                                             </audio>
@@ -2952,8 +2813,6 @@ const CourseView = () => {
                                                         />
                                                     </div>
                                                 )}
-
-
 
                                                 {/* Right Side Action Buttons Overlay */}
                                                 {!isNonVideoView && (
@@ -3287,7 +3146,7 @@ const CourseView = () => {
                                                 </div>
                                             ) : (
                                                 <h3 className="text-xl font-bold text-gray-900 leading-[1.8]">
-                                                    {t('comments_and_queries', 'Comments and Queries')} {!loading && currentLecture?.title && (
+                                                    {legacyCommentsOmitted && <span className="block text-xs text-amber-700 font-normal">Older messages could not be matched to this batch. Contact support if you need the previous conversation.</span>}{t('comments_and_queries', 'Comments and Queries')} {!loading && currentLecture?.title && (
                                                         <span className="text-sm font-normal text-gray-500 ml-2">({currentLecture.title})</span>
                                                     )}
                                                 </h3>
@@ -3341,11 +3200,7 @@ const CourseView = () => {
                                                                         <div className="flex-1 h-px bg-green-500/30"></div>
                                                                     </div>
                                                                 )}
-                                                                <div
-                                                                    id={"comment-"+comment._id}
-                                                                    tabIndex={targetCommentId===comment._id?-1:undefined}
-                                                                    data-notification-reply={targetCommentId===comment._id?"true":undefined}
-                                                                    aria-label={targetCommentId===comment._id?"Reply opened from notification":undefined}
+                                                                <div id={'comment-' + comment._id} tabIndex={-1} data-comment-id={comment._id} data-notification-reply={targetCommentId === comment._id ? 'true' : undefined}
                                                                     onClick={() => {
                                                                         if (isSelectionMode) {
                                                                             handleToggleCommentSelection(comment._id);
@@ -3406,7 +3261,7 @@ const CourseView = () => {
                                                                                     {!isSenderStudent && <span className={cn("text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ml-2", !isMe ? "bg-blue-100 text-blue-700" : "bg-white/20")}>{comment.senderId?.role}</span>}
                                                                                     {isSenderStudent && <span className={cn("text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ml-2", !isMe ? "bg-gray-100 text-gray-600" : "bg-white/20 text-white")}>Student</span>}
                                                                                 </span>
-                                                                                <span className={cn("text-[10px] opacity-70 font-medium whitespace-nowrap", !isMe ? "text-gray-500" : "text-blue-100")}>{new Date(comment.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                                                <span className={cn("text-[10px] opacity-70 font-medium whitespace-nowrap", !isMe ? "text-gray-500" : "text-blue-100")}>{commentDate(comment.createdAt)}</span>
                                                                             </div>
 
                                                                             {editingCommentId === comment._id ? (
@@ -3613,8 +3468,7 @@ const CourseView = () => {
                                             return;
                                         }
                                         const isSameVideo = (currentLecture?.id === lecture.id || currentLecture?._id === lecture.id);
-                                        setShouldAutoplay(true);
-                                        setCurrentLecture(lecture);
+                                        selectLecture(lecture, true);
                                         if (isSameVideo && playerRef.current) {
                                             playerRef.current.playVideo();
                                         }

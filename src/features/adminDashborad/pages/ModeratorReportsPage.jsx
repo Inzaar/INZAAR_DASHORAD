@@ -112,7 +112,7 @@ const ModeratorReportsPage = () => {
             fetchReport(1);
         }, 300);
         return () => clearTimeout(timer);
-    }, [tableSearch, tableSearchType]);
+    }, [fetchReport, tableSearch, tableSearchType]);
 
     const handleStatusChange = (val) => {
         setFilterStatus(val);
@@ -318,7 +318,6 @@ const ModeratorReportsPage = () => {
                                     </>
                                 )}
                             </div>
-
 
                             {/* Stats & Charts Row 1 */}
                             <div className="flex flex-col xl:flex-row gap-3.5 sm:gap-5 xl:gap-6 w-full pb-4">
@@ -686,10 +685,10 @@ const ModeratorReportsPage = () => {
                                         {/* Pagination */}
                                         {pagination.totalPages > 1 && (
                                             <div className="flex justify-center sm:justify-end items-center mt-auto pt-2">
-                                                <CustomPagination 
-                                                    currentPage={pagination.page} 
-                                                    totalPages={pagination.totalPages} 
-                                                    onPageChange={goToPage} 
+                                                <CustomPagination
+                                                    currentPage={pagination.page}
+                                                    totalPages={pagination.totalPages}
+                                                    onPageChange={goToPage}
                                                 />
                                             </div>
                                         )}

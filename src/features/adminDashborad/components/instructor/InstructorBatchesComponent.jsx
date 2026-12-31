@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+
 import SessionActivity from "@/components/shared/SessionActivity";
 import InstructorRoll from "./InstructorRoll";
 import AssignBatches from "./AssignBatches";
@@ -23,27 +23,11 @@ function InstructorBatchesComponent({ profileData, onEditClick, onViewDetails })
     const currentBatches = assignedBatches.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
     const goToPage = (page) => {
-    const { t } = useTranslation();
 
         if (page >= 1 && page <= totalPages) setCurrentPage(page);
     };
 
     // Generate page numbers to display
-    const getPageNumbers = () => {
-        const pages = [];
-        if (totalPages <= 5) {
-            for (let i = 1; i <= totalPages; i++) pages.push(i);
-        } else {
-            pages.push(1);
-            if (currentPage > 3) pages.push("...");
-            for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
-                pages.push(i);
-            }
-            if (currentPage < totalPages - 2) pages.push("...");
-            pages.push(totalPages);
-        }
-        return pages;
-    };
 
     return (
         <div >
@@ -109,10 +93,10 @@ function InstructorBatchesComponent({ profileData, onEditClick, onViewDetails })
                 {/* Pagination — functional */}
                 {totalPages > 1 && (
                     <div className="flex justify-end items-center mt-8">
-                        <CustomPagination 
-                            currentPage={currentPage} 
-                            totalPages={totalPages} 
-                            onPageChange={goToPage} 
+                        <CustomPagination
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            onPageChange={goToPage}
                         />
                     </div>
                 )}

@@ -51,7 +51,7 @@ function RegisterPageP1() {
     }, 500);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [formData.username]);
+  }, [formData.username, t]);
 
   React.useEffect(() => {
     const delayDebounceFn = setTimeout(async () => {
@@ -77,7 +77,7 @@ function RegisterPageP1() {
     }, 500);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [formData.email]);
+  }, [formData.email, t]);
 
   const handleChange = (e) => {
     let { name, value } = e.target;
@@ -233,10 +233,10 @@ function RegisterPageP1() {
         </div>
 
         <div className='max-w-[500px] w-full'>
-          <Input1 
+          <Input1
             name="Username"
             label={t('auth.username_req', 'Username*')}
-            placeholder={t('auth.username', 'Username')} 
+            placeholder={t('auth.username', 'Username')}
             value={formData.username}
             onChange={handleChange}
             isError={!!usernameError}

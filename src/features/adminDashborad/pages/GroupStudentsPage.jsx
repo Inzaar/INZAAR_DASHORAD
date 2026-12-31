@@ -15,7 +15,7 @@ const GroupStudentsPage = () => {
     const { id } = useParams();
     const location = useLocation();
     const { user } = useAuth();
-    
+
     // Extract group name from URL query if available
     const queryParams = new URLSearchParams(location.search);
     const groupNameRaw = queryParams.get('name') || 'Group';
@@ -64,7 +64,7 @@ const GroupStudentsPage = () => {
         return match;
     });
 
-    const fetchStudents = async () => {
+    const fetchStudents = React.useCallback(async () => {
         try {
             setLoading(true);
             const [res, limitRes] = await Promise.all([
@@ -86,11 +86,11 @@ const GroupStudentsPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id]);
 
     useEffect(() => {
         if (id) fetchStudents();
-    }, [id]);
+    }, [fetchStudents, id]);
 
     const handleOpenModal = (tab) => {
         setModalData({ isOpen: true, initialTab: tab });
@@ -307,8 +307,8 @@ const GroupStudentsPage = () => {
                                                     <td className="py-2.5 sm:py-3.5 xl:py-5 px-2">
                                                         <div className="flex items-center justify-center gap-2 sm:gap-3">
                                                             <div className="w-16 sm:w-20 xl:w-24 h-1.5 sm:h-2 bg-gray-100 rounded-full overflow-hidden">
-                                                                <div 
-                                                                    className="h-full bg-[#3758EE] rounded-full" 
+                                                                <div
+                                                                    className="h-full bg-[#3758EE] rounded-full"
                                                                     style={{ width: `${student.progress}%` }}
                                                                 />
                                                             </div>
