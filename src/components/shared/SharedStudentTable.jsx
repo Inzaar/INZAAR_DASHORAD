@@ -1,3 +1,4 @@
+import LastLogin from '@/components/shared/LastLogin';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -54,14 +55,6 @@ const SharedStudentTable = ({
     };
 
     const showAction = Boolean(visibleColumns.action && !isManagement);
-
-    // Format date for display
-    const formatDate = (dateStr) => {
-        if (!dateStr) return '-';
-        const d = new Date(dateStr);
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        return `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`;
-    };
 
     // Truncate course name or text to maxWords with dots
     const truncateWords = (text, maxWords = 2) => {
@@ -200,7 +193,7 @@ const SharedStudentTable = ({
                                         )}
                                         {visibleColumns.lastLogin && (
                                             <td className="py-1.5 sm:py-2.5 xl:py-3.5 px-2 sm:px-3 print:py-1 print:border print:border-black first:rounded-l-xl last:rounded-r-xl print:rounded-none text-center">
-                                                <span className="text-xs sm:text-[13px] xl:text-[14px] text-gray-800 whitespace-nowrap">{formatDate(student.lastLogin) || '-'}</span>
+                                                <span className="text-xs sm:text-[13px] xl:text-[14px] text-gray-800 whitespace-nowrap"><LastLogin value={student.lastLoginAt ?? student.lastLogin} /></span>
                                             </td>
                                         )}
                                         {visibleColumns.lastLearningActivity && (

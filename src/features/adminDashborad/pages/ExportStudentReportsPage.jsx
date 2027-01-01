@@ -1,3 +1,4 @@
+import { lastLoginDate } from '@/lib/lastLogin';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '@/components/layouts/SideBar';
@@ -370,7 +371,7 @@ const ExportStudentReportsPage = () => {
                             const prog = student.progress || '0%';
                             rowValues.push(`"${prog.toString().replace(/"/g, '""')}"`);
                         } else if (key === 'lastLogin') {
-                            const login = formatDate(student.lastLogin) || '-';
+                            const login = formatDate(student.lastLoginAt ?? student.lastLogin) || '-';
                             rowValues.push(`"${login.toString().replace(/"/g, '""')}"`);
                         } else {
                             const val = student[key];
@@ -419,8 +420,8 @@ const ExportStudentReportsPage = () => {
 
     // Format date for display
     const formatDate = (dateStr) => {
-        if (!dateStr) return '-';
-        const d = new Date(dateStr);
+        const d = lastLoginDate(dateStr);
+        if (!d) return 'Not recorded';
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         return `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`;
     };

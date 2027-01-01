@@ -141,8 +141,8 @@ const ReportsPage = () => {
 
             // 2. Date Filter: between filterFrom and filterTo
             if (filterFrom || filterTo) {
-                if (!student.lastLogin) return false;
-                const d = new Date(student.lastLogin);
+                if (!student.lastLoginAt && !student.lastLogin) return false;
+                const d = new Date(student.lastLoginAt ?? student.lastLogin);
                 if (isNaN(d.getTime())) return false;
                 const studentDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                 if (filterFrom && studentDateStr < filterFrom) return false;
