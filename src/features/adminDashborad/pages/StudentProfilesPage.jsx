@@ -1,3 +1,4 @@
+import LastLogin from '@/components/shared/LastLogin';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '@/components/layouts/SideBar';
@@ -769,7 +770,7 @@ const StudentProfilesPage = ({ genderFilter: propGenderFilter = "All" }) => {
                                                             <span className="text-xs sm:text-[13px] xl:text-[14px] text-gray-800">{student.progress || '0%'}</span>
                                                         </td>
                                                         <td className="py-2 sm:py-2.5 xl:py-4 px-2 sm:px-3 text-center">
-                                                            <span className="text-xs sm:text-[13px] xl:text-[14px] text-gray-800">{student.lastLogin || '-'}</span>
+                                                            <span className="text-xs sm:text-[13px] xl:text-[14px] text-gray-800"><LastLogin value={student.lastLoginAt ?? student.lastLogin} /></span>
                                                         </td>
                                                         <td className={`py-2 sm:py-2.5 xl:py-4 px-2 sm:px-3 text-center ${user?.role === 'management' ? 'rounded-r-xl' : ''}`}>
                                                             <span className={`text-xs sm:text-[13px] xl:text-[14px] font-medium ${student.status === 'Active' ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>

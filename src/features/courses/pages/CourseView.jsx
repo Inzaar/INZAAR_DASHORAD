@@ -177,6 +177,7 @@ const CourseView = () => {
     const [isEditingAssignment, setIsEditingAssignment] = useState(false);
     const [audioError, setAudioError] = useState(false);
     const [expandedSections, setExpandedSections] = useState({});
+    const playlistScrollRef = useRef(null);
     const [hasPlaybackStarted, setHasPlaybackStarted] = useState(false);
     const [isVideoBuffering, setIsVideoBuffering] = useState(false);
     const [thumbnailSrc, setThumbnailSrc] = useState('');
@@ -1122,24 +1123,43 @@ const CourseView = () => {
     const nextItem = currentNavIndex >= 0 && currentNavIndex < navigableItems.length - 1 ? navigableItems[currentNavIndex + 1] : null;
 
     useEffect(() => {
-        if (currentLecture && groupedLectures.length > 0) {
+        if (activeLectureIdentity && groupedLectures.length > 0) {
             const activeGroup = groupedLectures.find(g =>
                 g.type === 'section' &&
-                g.lectures?.some(l => l.id === currentLecture.id || l._id === currentLecture.id || l.id === currentLecture._id || l._id === currentLecture._id)
+                g.lectures?.some(l => String(l.id || l._id) === String(activeLectureIdentity))
             );
             if (activeGroup) setExpandedSections(prev => prev[activeGroup.id] ? prev : ({ ...prev, [activeGroup.id]: true }));
         }
-    }, [currentLecture, groupedLectures]);
+    }, [activeLectureIdentity, groupedLectures]);
 
+    const activePlaylistSectionId = groupedLectures.find(group => group.type === 'section'
+        && group.lectures.some(lecture => String(lecture.id || lecture._id) === String(activeLectureIdentity)))?.id;
+    const activePlaylistSectionOpen = !activePlaylistSectionId || Boolean(expandedSections[activePlaylistSectionId]);
     useEffect(() => {
-        if (currentLecture) {
-            const id = currentLecture.id || currentLecture._id;
-            const el = document.getElementById(`playlist-lecture-${id}`);
-            if (el) {
-                el.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
-            }
-        }
-    }, [currentLecture?.id, currentLecture?._id, currentLecture]);
+        if (!activeLectureIdentity || loading || !activePlaylistSectionOpen || hideSidebarAndCards || isModeratorViewingStudent) return;
+        const pane = playlistScrollRef.current;
+        if (!pane) return;
+        const alignWithinPlaylist = () => {
+            const item = document.getElementById(`playlist-lecture-${activeLectureIdentity}`);
+            if (!item || !pane.contains(item) || !item.offsetWidth) return;
+            const row = item.closest('[data-playlist-row]');
+            const horizontal = row && getComputedStyle(row).flexDirection === 'row';
+            const container = horizontal ? row : pane;
+            const bounds = container.getBoundingClientRect();
+            const target = item.getBoundingClientRect();
+            const start = horizontal ? target.left : target.top;
+            const end = horizontal ? target.right : target.bottom;
+            const visibleStart = horizontal ? bounds.left + container.clientLeft : bounds.top + container.clientTop;
+            const visibleEnd = visibleStart + (horizontal ? container.clientWidth : container.clientHeight);
+            const delta = start < visibleStart ? start - visibleStart : end > visibleEnd ? end - visibleEnd : 0;
+            // scrollIntoView also moves the main page away from comments. Only move the playlist.
+            if (delta) container.scrollBy({ [horizontal ? 'left' : 'top']: delta, behavior: 'smooth' });
+        };
+        const frame = requestAnimationFrame(alignWithinPlaylist);
+        const resize = new ResizeObserver(alignWithinPlaylist);
+        resize.observe(pane);
+        return () => { cancelAnimationFrame(frame); resize.disconnect(); };
+    }, [activeLectureIdentity, activePlaylistSectionId, activePlaylistSectionOpen, loading, hideSidebarAndCards, isModeratorViewingStudent]);
 
     const toggleSection = (id) => {
         setExpandedSections(prev => ({ ...prev, [id]: !prev[id] }));
@@ -2036,7 +2056,7 @@ const CourseView = () => {
                         </>
                     )}
 
-                    <main className={`flex-1 overflow-y-auto no-scrollbar scrollbar-hide`} style={{
+                    <main className={`flex-1 min-w-0 min-h-0 overflow-y-auto no-scrollbar scrollbar-hide`} style={{
                         msOverflowStyle: 'none',
                         scrollbarWidth: 'none'
                     }}>
@@ -2962,7 +2982,7 @@ const CourseView = () => {
                                     <div className="w-full lg:w-[30%] flex flex-col gap-2 sm:gap-4">
                                         <h3 className="text-xl font-bold text-gray-900">Lectures Playlist</h3>
                                         <div className="flex-1 relative lg:min-h-0">
-                                            <div className="lg:absolute lg:inset-0 bg-white rounded-xl p-2 sm:p-3 border border-gray-100 overflow-y-auto custom-scrollbar scroll-smooth snap-y">
+                                            <div ref={playlistScrollRef} data-lecture-playlist className="lg:absolute lg:inset-0 bg-white rounded-xl p-2 sm:p-3 border border-gray-100 overflow-y-auto custom-scrollbar scroll-smooth snap-y">
                                                 {loading ? (
                                                     <div className="flex flex-col gap-3 animate-pulse">
                                                         {[1, 2, 3, 4, 5].map((i) => (
@@ -3021,7 +3041,7 @@ const CourseView = () => {
                                                                                 </button>
 
                                                                                 {isExpanded && (
-                                                                                    <div className="flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible snap-x lg:snap-none no-scrollbar gap-3 mt-2 lg:mt-3 pt-2 pb-3 w-full">
+                                                                                    <div data-playlist-row className="flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible snap-x lg:snap-none no-scrollbar gap-3 mt-2 lg:mt-3 pt-2 pb-3 w-full">
                                                                                         {item.lectures.map((lecture, index) => renderLectureItem(lecture, index))}
                                                                                     </div>
                                                                                 )}
@@ -3030,7 +3050,7 @@ const CourseView = () => {
                                                                     );
                                                                 } else if (item.type === 'standalone_group') {
                                                                     return (
-                                                                        <div key={item.id || itemIdx} className="flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible snap-x lg:snap-none no-scrollbar gap-3 pt-1 pb-3 w-full">
+                                                                        <div key={item.id || itemIdx} data-playlist-row className="flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible snap-x lg:snap-none no-scrollbar gap-3 pt-1 pb-3 w-full">
                                                                             {item.lectures.map((lecture, index) => renderLectureItem(lecture, index))}
                                                                         </div>
                                                                     );
@@ -3147,7 +3167,7 @@ const CourseView = () => {
                                         <div
                                             ref={commentsScrollRef}
                                             onScroll={handleCommentsScroll}
-                                            className="flex flex-col gap-3 mb-6 flex-1 max-h-[260px] overflow-y-auto pr-1 custom-scrollbar"
+                                            className="flex flex-col gap-3 mb-6 flex-1 min-w-0 max-h-[260px] overflow-y-auto pr-1 custom-scrollbar"
                                         >
                                             {loading ? (
                                                 <div className="flex flex-col gap-3 py-1 animate-pulse">
@@ -3199,7 +3219,7 @@ const CourseView = () => {
                                                                         }
                                                                     }}
                                                                     className={cn(
-                                                                        "relative flex items-center gap-3 w-full group hover:z-[100] transition-all",
+                                                                        "relative flex items-center gap-3 w-full min-w-0 group hover:z-[100] transition-all",
                                                                         !isMe ? "justify-start" : "justify-end",
                                                                         isSelectionMode && "cursor-pointer",
                                                                         targetCommentId===comment._id && "ring-2 ring-blue-500 rounded-lg bg-blue-50"
@@ -3217,7 +3237,7 @@ const CourseView = () => {
                                                                             {isSelected ? <CheckSquare size={20} className="text-blue-600" /> : <Square size={20} />}
                                                                         </button>
                                                                     )}
-                                                                    <div className={cn("flex flex-col max-w-[90%]", !isMe ? "items-start" : "items-end")}>
+                                                                    <div className={cn("flex flex-col min-w-0 max-w-[90%]", !isMe ? "items-start" : "items-end")}>
                                                                         <div className="flex items-center gap-2 mb-1">
                                                                             {(!isSelectionMode && isMe) && (
                                                                                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -3246,14 +3266,14 @@ const CourseView = () => {
                                                                                 </div>
                                                                             )}
                                                                         </div>
-                                                                        <div className={cn("px-4 py-2.5 rounded-2xl shadow-sm flex flex-col gap-0.5 relative transition-all", !isMe ? "bg-white border border-gray-200 rounded-bl-none" : "bg-[#3758EE] text-white rounded-br-none", isSelectionMode && isSelected && "ring-2 ring-blue-400 shadow-md")}>
-                                                                            <div className="flex items-center justify-between gap-4">
-                                                                                <span className={cn("font-bold text-xs opacity-90", !isMe ? "text-gray-800" : "text-white")}>
+                                                                        <div className={cn("min-w-0 max-w-full px-4 py-2.5 rounded-2xl shadow-sm flex flex-col gap-0.5 relative transition-all", !isMe ? "bg-white border border-gray-200 rounded-bl-none" : "bg-[#3758EE] text-white rounded-br-none", isSelectionMode && isSelected && "ring-2 ring-blue-400 shadow-md")}>
+                                                                            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-1 sm:gap-x-4">
+                                                                                <span className={cn("min-w-0 [overflow-wrap:anywhere] font-bold text-xs opacity-90", !isMe ? "text-gray-800" : "text-white")}>
                                                                                     {comment.senderId?.firstname || "User"} {comment.senderId?.lastname || ""}
                                                                                     {!isSenderStudent && <span className={cn("text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ml-2", !isMe ? "bg-blue-100 text-blue-700" : "bg-white/20")}>{comment.senderId?.role}</span>}
                                                                                     {isSenderStudent && <span className={cn("text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ml-2", !isMe ? "bg-gray-100 text-gray-600" : "bg-white/20 text-white")}>Student</span>}
                                                                                 </span>
-                                                                                <span className={cn("text-[10px] opacity-70 font-medium whitespace-nowrap", !isMe ? "text-gray-500" : "text-blue-100")}>{commentDate(comment.createdAt)}</span>
+                                                                                <span className={cn("min-w-0 text-[10px] opacity-70 font-medium [overflow-wrap:anywhere]", !isMe ? "text-gray-500" : "text-blue-100")}>{commentDate(comment.createdAt)}</span>
                                                                             </div>
 
                                                                             {editingCommentId === comment._id ? (
@@ -3274,7 +3294,7 @@ const CourseView = () => {
                                                                                     />
                                                                                 </div>
                                                                             ) : (
-                                                                                <p className="text-sm leading-relaxed mt-1">{comment.content}</p>
+                                                                                <p className="text-sm leading-relaxed mt-1 [overflow-wrap:anywhere]">{comment.content}</p>
                                                                             )}
 
                                                                             {comment.reactions && comment.reactions.length > 0 && (

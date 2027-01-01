@@ -1,3 +1,4 @@
+import LastLogin from '@/components/shared/LastLogin';
 import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -96,7 +97,8 @@ const RegisteredUsersPage = () => {
                         phone: user.phone || "0322 123456",
                         enrollments: enrolledCourseNames.length > 0 ? enrolledCourseNames : ["N/A"],
                         progress: `${totalProgress}%`,
-                        lastLogin: new Date(user.updatedAt || user.createdAt).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }),
+                        lastLogin: user.lastLogin,
+                        lastLoginAt: user.lastLoginAt,
                         rawDate: new Date(user.updatedAt || user.createdAt),
                         status: dynamicStatus,
                         rawStatus: user.status // preserve original if needed
@@ -329,7 +331,7 @@ const RegisteredUsersPage = () => {
                                                             </div>
                                                         </td>
                                                         <td className="py-6 text-center text-gray-700 font-medium">{user.progress}</td>
-                                                        <td className="py-6 text-center text-gray-700 font-medium whitespace-nowrap">{user.lastLogin}</td>
+                                                        <td className="py-6 text-center text-gray-700 font-medium whitespace-nowrap"><LastLogin value={user.lastLoginAt ?? user.lastLogin} /></td>
                                                         <td className="py-6 text-center">
                                                             <span className={cn(
                                                                 "text-[13px] font-medium",

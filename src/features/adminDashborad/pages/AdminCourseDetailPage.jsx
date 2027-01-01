@@ -1,3 +1,4 @@
+import LastLogin from '@/components/shared/LastLogin';
 import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from '@/components/layouts/SideBar';
@@ -469,7 +470,7 @@ const AdminCourseDetailPage = () => {
                                                         <span className="text-[#3758EE] font-bold">{student.progress}</span>
                                                     </td>
                                                     <td className="px-6 py-4 text-center">
-                                                        <span className="text-gray-500">{student.lastLogin}</span>
+                                                        <span className="text-gray-500"><LastLogin value={student.lastLoginAt ?? student.lastLogin} /></span>
                                                     </td>
                                                     <td className="px-6 py-4 text-center">
                                                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${student.status === 'Active'
